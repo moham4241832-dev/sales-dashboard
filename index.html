@@ -409,6 +409,17 @@ body{background:#efe2d0 !important}
 .sd #wk-table tr.avg td{background:#f6eadb !important;font-weight:700;color:var(--brown)}
 .sd #wk-table tbody tr{cursor:pointer}.sd #wk-table tbody tr.on td{background:#f3dfc6 !important;font-weight:700}
 @media print{.sd .smcard{box-shadow:none;break-inside:avoid}}
+.sd .hero .ph .hp{font-size:14px;font-weight:500;opacity:.85}
+.sd .herob{display:grid;grid-template-columns:1fr minmax(260px,380px) 1fr;align-items:center;gap:20px;padding:20px 24px}
+.sd .hring svg{display:block;width:100%;height:auto}
+.sd .hs{display:flex;flex-direction:column;gap:10px}
+.sd .hs .k{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;color:var(--brown)}.sd .hs .k i{width:14px;height:14px;border-radius:50%}
+.sd .hs .big{font-size:40px;font-weight:800;color:#24150a;font-variant-numeric:tabular-nums;line-height:1}
+.sd .hs .big small{font-size:15px;font-weight:600;color:var(--muted)}
+.sd .hs .row{display:flex;justify-content:space-between;gap:10px;font-size:14px;border-bottom:1px dashed var(--line);padding-bottom:6px}
+.sd .hs .row b{font-variant-numeric:tabular-nums}
+@media (max-width:900px){.sd .herob{grid-template-columns:1fr 1fr;padding:14px}.sd .hring{grid-column:1/-1;order:-1;max-width:320px;margin:0 auto;width:100%}.sd .hs .big{font-size:28px}}
+@media (max-width:420px){.sd .herob{grid-template-columns:1fr}}
 /* ---------- panels ---------- */
 .sd .row3{display:grid;grid-template-columns:1fr 1.35fr 1.1fr;gap:16px}
 .sd .row2{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}
@@ -665,6 +676,14 @@ body{background:#efe2d0 !important}
       <!-- ================= REPORTS ================= -->
       <!-- ================= SUMMARY ================= -->
       <section class="page" id="home">
+        <section class="panel hero">
+          <h2 class="ph">المبيعات حتى الآن <span class="hp" data-draw="hero-p">—</span></h2>
+          <div class="pb herob">
+            <div class="hs" data-draw="hero-21"></div>
+            <div class="hring" data-draw="hero-ring" data-source="period"></div>
+            <div class="hs" data-draw="hero-18"></div>
+          </div>
+        </section>
         <div class="smgrid">
           <section class="smcard"><h3>المبيعات مقابل الهدف <button type="button" class="more" data-goto="overview">افتح ←</button></h3><p class="smp" data-draw="sm-period">—</p><div class="hbars sm" data-draw="sm-sales"></div></section>
           <section class="smcard"><h3>آخر 12 شهر <button type="button" class="more" data-goto="reports">افتح ←</button></h3><div class="legend"><span style="--sw:var(--g21)">21</span><span style="--sw:var(--g18)">18</span></div><div class="chart" data-draw="sm-months"></div></section>
@@ -1898,6 +1917,42 @@ dash.draw('yoy-body', (tb) => {
   dash.draw('sm-debt', (el) => { const a = SD.rows('area_debt').slice(0, 5); bars(el, a.map((r) => ({ label: r.area, value: r.gold21, color: '#b0552a', text: f(r.gold21) }))); });
   ['21', '18'].forEach((k) => dash.draw('sm-br' + k, (el) => { const b = SD.rows('branch_nov').filter((x) => String(x.karat) === k).sort((p, q) => +q.pct - +p.pct);
     bars(el, b.map((r) => ({ label: r.branch, value: +r.pct, color: k === '21' ? C21 : C18, text: SD.pct(+r.pct) })), Math.max(1, d3.max(b, (r) => +r.pct) || 1)); }));
+})();
+
+// ---------- home hero: sales so far ring ----------
+(function () {
+  const f = (v) => SD.f0(Math.round(v || 0));
+  const C = { 21: 'var(--g21)', 18: 'var(--g18)' };
+  dash.draw('hero-p', (el) => { const P = SD.P(); el.textContent = SD.plabel() + (P && P.partial ? ' · لحد آخر يوم مسجل' : ''); });
+  dash.draw('hero-ring', (el) => {
+    const P = SD.P(); el.replaceChildren(); if (!P) { el.textContent = '—'; return; }
+    const S = 360, R = S / 2, svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${S} ${S}`).attr('role', 'img').attr('aria-label', 'المبيعات حتى الآن مقابل الهدف لكل عيار');
+    const g = svg.append('g').attr('transform', `translate(${R},${R})`);
+    const rings = [{ k: '21', r0: R - 34, r1: R - 4, v: P.pct21 }, { k: '18', r0: R - 74, r1: R - 44, v: P.pct18 }];
+    rings.forEach((x) => {
+      const arc = d3.arc().innerRadius(x.r0).outerRadius(x.r1).cornerRadius(15).startAngle(0);
+      g.append('path').attr('d', arc({ endAngle: 2 * Math.PI })).style('fill', '#efe0cc');
+      const v = x.v === null ? 0 : Math.min(1, x.v);
+      if (v > 0) g.append('path').attr('d', arc({ endAngle: 2 * Math.PI * v })).style('fill', C[x.k]).append('title').text('عيار ' + x.k + ': ' + (x.v === null ? 'مفيش هدف' : SD.pct(x.v) + ' من الهدف'));
+      if (x.v > 1) g.append('path').attr('d', d3.arc().innerRadius(x.r0 + 6).outerRadius(x.r1 - 6).cornerRadius(10).startAngle(0)({ endAngle: 2 * Math.PI * Math.min(1, x.v - 1) })).style('fill', '#f3c27a');
+    });
+    const t = g.append('g').attr('text-anchor', 'middle');
+    t.append('text').attr('y', -34).style('font-size', '15px').style('fill', 'var(--muted)').text('من الهدف');
+    t.append('text').attr('y', 8).style('font-size', '34px').style('font-weight', 800).style('fill', 'var(--g21)').text(P.pct21 === null ? '—' : SD.pct(P.pct21)).append('tspan').attr('dx', 6).style('font-size', '15px').text('21');
+    t.append('text').attr('y', 48).style('font-size', '34px').style('font-weight', 800).style('fill', 'var(--g18)').text(P.pct18 === null ? '—' : SD.pct(P.pct18)).append('tspan').attr('dx', 6).style('font-size', '15px').text('18');
+  });
+  ['21', '18'].forEach((k) => dash.draw('hero-' + k, (el) => {
+    const P = SD.P(); el.replaceChildren(); if (!P) return;
+    const sales = P['sales' + k], tgt = P['target' + k], proj = P['proj' + k], pct = P['pct' + k];
+    const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+    const head = mk('div', 'k'); const dot = mk('i'); dot.style.background = C[k]; head.append(dot, document.createTextNode('عيار ' + k));
+    const big = mk('div', 'big', f(sales) + ' '); big.append(mk('small', '', 'جم'));
+    el.append(head, big);
+    const row = (a, b, cls) => { const r = mk('div', 'row'); r.append(mk('span', '', a)); const v = mk('b', cls || '', b); r.append(v); el.append(r); };
+    if (tgt) { row('الهدف', f(tgt)); row(sales >= tgt ? 'زيادة عن الهدف' : 'فاضل', f(Math.abs(tgt - sales)), sales >= tgt ? 'good' : ''); }
+    if (proj) row('توقع آخر الشهر', f(proj) + (tgt ? ' (' + SD.pct(proj / tgt) + ')' : ''), tgt ? (proj >= tgt ? 'good' : 'warn') : '');
+    if (P['avg_day' + k]) row('متوسط يوم البيع', f(P['avg_day' + k]));
+  }));
 })();
 </script>
 
