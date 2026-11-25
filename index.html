@@ -398,7 +398,15 @@ body{background:#efe2d0 !important}
 .sd .smgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
 .sd .smcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;box-shadow:0 2px 10px rgba(90,39,9,.06)}
 .sd .smcard h3{margin:0 0 6px;font-size:17px;color:var(--brown);display:flex;justify-content:space-between;align-items:center;gap:8px}
-.sd .smcard .ins{font-size:14px;line-height:1.8}
+.sd .smcard{display:flex;flex-direction:column;gap:8px;min-width:0}
+.sd .smcard .hbars.sm{min-height:0;gap:9px}.sd .smcard .hrow{font-size:13px}.sd .smcard .htrack{height:16px}
+.sd .smcard .chart{min-height:0}.sd .smp{margin:0;font-size:12.5px;color:var(--muted)}
+.sd .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:8px}.sd .stats div{background:#f6eadb;border-radius:12px;padding:6px 10px;text-align:center}
+.sd .stats b{display:block;font-size:20px;color:#24150a;font-variant-numeric:tabular-nums}.sd .stats span{font-size:12px;color:var(--muted)}
+.sd .stats .warn b{color:#c0392b}
+.sd .brtwo{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}.sd .brtwo h4{margin:0 0 6px;font-size:13px;color:var(--brown2)}
+.sd .wkrow{grid-template-columns:minmax(0,1fr)}
+.sd #wk-table tr.avg td{background:#f6eadb !important;font-weight:700;color:var(--brown)}
 .sd #wk-table tbody tr{cursor:pointer}.sd #wk-table tbody tr.on td{background:#f3dfc6 !important;font-weight:700}
 @media print{.sd .smcard{box-shadow:none;break-inside:avoid}}
 /* ---------- panels ---------- */
@@ -549,8 +557,8 @@ body{background:#efe2d0 !important}
       <h1>مبيعات<br> الإسكندرية</h1>
     </div>
     <nav class="nav" role="tablist" aria-label="أقسام الداشبورد">
-      <button class="tab" role="tab" data-tab="overview" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg>الرئيسية</button>
-      <button class="tab" role="tab" data-tab="summary" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zm2 2v14h10V5zm2 2h6v2H9zm0 4h6v2H9zm0 4h4v2H9z"/></svg>الملخص</button>
+      <button class="tab" role="tab" data-tab="home" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg>الرئيسية</button>
+      <button class="tab" role="tab" data-tab="overview" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M3 18h8l-1.5-5h-5zm10 0h8l-1.5-5h-5zM8 11h8l-1.5-5h-5z"/></svg>المبيعات</button>
       <button class="tab" role="tab" data-tab="reports" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M4 20h3V10H4zm6 0h3V4h-3zm6 0h3v-7h-3z"/></svg>التقارير</button>
       <button class="tab" role="tab" data-tab="yoyp" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M3 20h18v2H3zM5 10h3v8H5zm5-4h3v12h-3zm5 6h3v6h-3zM16 3l4 4-1.4 1.4L17 6.8V9h-2V3z"/></svg>2025 و2026</button>
       <button class="tab" role="tab" data-tab="clients" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm-7 8c0-3 3-5 7-5s7 2 7 5v1H5zM5 11a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm14 0a3 3 0 1 0-3-3 3 3 0 0 0 3 3z"/></svg>العملاء</button>
@@ -581,7 +589,7 @@ body{background:#efe2d0 !important}
     <div class="content">
       <div id="printhead"><b data-ph="t">—</b><span data-ph="p"></span><span data-ph="d"></span></div>
       <!-- ================= OVERVIEW ================= -->
-      <section class="page" id="overview">
+      <section class="page" id="overview" hidden>
         <div class="kpis">
           <div class="kpi" id="card-21">
             <div class="ico"><svg viewBox="0 0 24 24"><path d="M3 18h8l-1.5-5h-5zm10 0h8l-1.5-5h-5zM8 11h8l-1.5-5h-5z"/></svg></div>
@@ -656,18 +664,14 @@ body{background:#efe2d0 !important}
 
       <!-- ================= REPORTS ================= -->
       <!-- ================= SUMMARY ================= -->
-      <section class="page" id="summary" hidden>
-        <section class="panel">
-          <h2 class="ph">مختصر الداشبورد</h2>
-          <div class="pb" style="flex:none;padding-block:10px"><p class="sub" style="margin:0" data-draw="sm-sub">—</p></div>
-        </section>
+      <section class="page" id="home">
         <div class="smgrid">
-          <div class="smcard"><h3>المبيعات <button type="button" class="more" data-goto="overview">افتح ←</button></h3><ul class="ins" data-draw="sm-sales"></ul></div>
-          <div class="smcard"><h3>التقارير <button type="button" class="more" data-goto="reports">افتح ←</button></h3><ul class="ins" data-draw="sm-reports"></ul></div>
-          <div class="smcard"><h3>2025 و2026 <button type="button" class="more" data-goto="yoyp">افتح ←</button></h3><ul class="ins" data-draw="sm-yoy"></ul></div>
-          <div class="smcard"><h3>العملاء <button type="button" class="more" data-goto="clients">افتح ←</button></h3><ul class="ins" data-draw="sm-clients"></ul></div>
-          <div class="smcard"><h3>المديونية <button type="button" class="more" data-goto="debt">افتح ←</button></h3><ul class="ins" data-draw="sm-debt"></ul></div>
-          <div class="smcard"><h3>الفروع <button type="button" class="more" data-goto="branches">افتح ←</button></h3><ul class="ins" data-draw="sm-branches"></ul></div>
+          <section class="smcard"><h3>المبيعات مقابل الهدف <button type="button" class="more" data-goto="overview">افتح ←</button></h3><p class="smp" data-draw="sm-period">—</p><div class="hbars sm" data-draw="sm-sales"></div></section>
+          <section class="smcard"><h3>آخر 12 شهر <button type="button" class="more" data-goto="reports">افتح ←</button></h3><div class="legend"><span style="--sw:var(--g21)">21</span><span style="--sw:var(--g18)">18</span></div><div class="chart" data-draw="sm-months"></div></section>
+          <section class="smcard"><h3>2025 و2026 <button type="button" class="more" data-goto="yoyp">افتح ←</button></h3><p class="smp" data-draw="sm-yoy-p">—</p><div class="hbars sm" data-draw="sm-yoy"></div></section>
+          <section class="smcard"><h3>أكبر العملاء <button type="button" class="more" data-goto="clients">افتح ←</button></h3><div class="stats" data-draw="sm-cstats"></div><div class="hbars sm" data-draw="sm-clients"></div></section>
+          <section class="smcard"><h3>المديونية <button type="button" class="more" data-goto="debt">افتح ←</button></h3><div class="stats" data-draw="sm-dstats"></div><div class="hbars sm" data-draw="sm-debt"></div></section>
+          <section class="smcard"><h3>الفروع مقابل الهدف <button type="button" class="more" data-goto="branches">افتح ←</button></h3><div class="brtwo"><div><h4>عيار 21</h4><div class="hbars sm" data-draw="sm-br21"></div></div><div><h4>عيار 18</h4><div class="hbars sm" data-draw="sm-br18"></div></div></div></section>
         </div>
 
         <div class="kpis">
@@ -685,16 +689,16 @@ body{background:#efe2d0 !important}
           <h2 class="ph">المبيعات كل أسبوع</h2>
           <div class="pb">
             <p class="sub" data-draw="wk-sub">—</p>
-            <div class="legend"><span style="--sw:var(--g21)">عيار 21</span><span style="--sw:var(--g18)">عيار 18</span></div>
+            <div class="legend"><span style="--sw:var(--g21)">عيار 21</span><span style="--sw:var(--g18)">عيار 18</span><span class="dash">متوسط الأسبوع</span></div>
             <div class="chart" data-draw="wk-chart" data-source="daily_sales"></div>
           </div>
         </section>
 
-        <div class="row2">
+        <div class="row2 wkrow" style="grid-template-columns:minmax(0,1fr)">
           <section class="panel">
             <h2 class="ph">جدول الأسابيع</h2>
-            <div class="pb"><p class="sub">دوس على أي أسبوع تشوف أيامه · التغير بيتحسب بين الأسابيع الكاملة بس</p>
-              <div class="tw"><table id="wk-table"><thead><tr><th>الأسبوع</th><th>من – لحد</th><th class="num">عيار 21</th><th class="num">التغير</th><th class="num">عيار 18</th><th class="num">التغير</th><th class="num">أيام البيع</th></tr></thead><tbody data-draw="wk-body"></tbody></table></div>
+            <div class="pb"><p class="sub">الفعلي = مبيعات الأسبوع · متوسط اليوم = الفعلي ÷ أيام البيع · سطر "متوسط الأسبوع" تحت = متوسط الأسابيع الكاملة · دوس على أي أسبوع تشوف أيامه</p>
+              <div class="tw"><table id="wk-table"><thead><tr><th rowspan="2">الأسبوع</th><th rowspan="2">من – لحد</th><th class="num" colspan="3" style="text-align:center">عيار 21</th><th class="num" colspan="3" style="text-align:center">عيار 18</th><th class="num" rowspan="2">أيام البيع</th></tr><tr><th class="num">الفعلي</th><th class="num">متوسط اليوم</th><th class="num">التغير</th><th class="num">الفعلي</th><th class="num">متوسط اليوم</th><th class="num">التغير</th></tr></thead><tbody data-draw="wk-body"></tbody></table></div>
             </div>
           </section>
           <section class="panel">
@@ -1136,7 +1140,7 @@ dash.calc('over_list', {
   };
   document.querySelectorAll('.sd .tab').forEach((t) => t.addEventListener('click', () => show(t.dataset.tab)));
   const h = (location.hash || '').slice(1);
-  if (['overview', 'summary', 'reports', 'yoyp', 'clients', 'debt', 'branches'].includes(h)) show(h);
+  if (['home', 'overview', 'reports', 'yoyp', 'clients', 'debt', 'branches'].includes(h)) show(h);
 
   const range = (preset) => {
     const ms = SD.months().map((r) => r.month); if (!ms.length) return null;
@@ -1779,11 +1783,10 @@ dash.draw('yoy-body', (tb) => {
     return out;
   };
   const full = (ws) => { const f2 = ws.filter((w) => !w.partial); return f2.length ? f2 : ws; };
-  const NAMES = ['wk-avg21', 'wk-avg18', 'wk-n', 'wk-best21', 'wk-best21-l', 'wk-best18', 'wk-best18-l', 'wk-sub', 'wk-chart', 'wk-body', 'wd-sub', 'wd-body'];
-  document.querySelectorAll('.sd .tab[data-tab="summary"]').forEach((t) => t.addEventListener('click', () => setTimeout(() => NAMES.forEach((n) => dash.draw(n)), 0)));
+  const NAMES = ['sm-months', 'wk-avg21', 'wk-avg18', 'wk-n', 'wk-best21', 'wk-best21-l', 'wk-best18', 'wk-best18-l', 'wk-sub', 'wk-chart', 'wk-body', 'wd-sub', 'wd-body'];
+  document.querySelectorAll('.sd .tab[data-tab="home"]').forEach((t) => t.addEventListener('click', () => setTimeout(() => NAMES.forEach((n) => dash.draw(n)), 0)));
   const pick = (i) => { SEL = i; ['wk-body', 'wd-sub', 'wd-body'].forEach((n) => dash.draw(n)); };
 
-  dash.draw('sm-sub', (el) => { el.textContent = 'الفترة: ' + SD.plabel() + ' · كل جزء ملخص لصفحة، ودوس "افتح" تروح لها · كل عيار محسوب لوحده'; });
   dash.draw('wk-sub', (el) => { el.textContent = SD.plabel() + ' · الأسبوع من السبت للجمعة · الأسبوع اللي مكتوب جنبه (جزء) مش كامل في الفترة'; });
   dash.draw('wk-n', (el) => { const w = full(weeks()); el.textContent = w.length + ' أسبوع كامل'; });
   dash.draw('wk-avg21', (el) => { const w = full(weeks()); el.textContent = w.length ? f(d3.mean(w, (x) => x.s21)) : '—'; });
@@ -1811,6 +1814,9 @@ dash.draw('yoy-body', (tb) => {
       g.append('rect').attr('x', x1(k)).attr('width', x1.bandwidth()).attr('y', (d) => y(Math.max(0, d['s' + k]))).attr('height', (d) => Math.abs(y(0) - y(Math.max(0, d['s' + k])))).attr('rx', 3).style('fill', c);
       if (x1.bandwidth() > 30) g.append('text').attr('x', x1(k) + x1.bandwidth() / 2).attr('y', (d) => y(Math.max(0, d['s' + k])) - 5).attr('text-anchor', 'middle').style('font-size', '11px').text((d) => d3.format('.2~s')(d['s' + k]));
     });
+    const fw = full(data); [['21', 'var(--g21)'], ['18', 'var(--g18)']].forEach(([k, c]) => { const av = d3.mean(fw, (d) => d['s' + k]); if (!av) return;
+      svg.append('line').attr('x1', mg.l).attr('x2', W - mg.r).attr('y1', y(av)).attr('y2', y(av)).style('stroke', c).style('stroke-width', 2).attr('stroke-dasharray', '6 5');
+      svg.append('text').attr('x', W - mg.r - 4).attr('text-anchor', 'end').attr('y', y(av) - 4).style('font-size', '11px').style('fill', c).style('font-weight', '700').text('متوسط ' + k + ': ' + f(av)); });
     const tip = d3.select(el).append('div').attr('class', 'tip').style('display', 'none');
     g.append('rect').attr('width', x0.bandwidth()).attr('y', mg.t).attr('height', H - mg.b - mg.t).style('fill', 'transparent').style('cursor', 'pointer')
       .on('click', (ev, d) => pick(d.i))
@@ -1822,15 +1828,25 @@ dash.draw('yoy-body', (tb) => {
 
   dash.draw('wk-body', (tb) => {
     const ws = weeks(); tb.replaceChildren(); if (SEL === null || SEL > ws.length) SEL = ws.length;
+    const tone = (c) => 'num ' + (c === null ? '' : c >= 0 ? 'good' : 'bad');
+    const avgd = (v, n) => (n ? f(v / n) : '—');
     ws.forEach((w) => { const tr = document.createElement('tr'); if (w.i === SEL) tr.className = 'on'; tr.tabIndex = 0;
       const add = (t, c) => window.sdTd(tr, t, c);
-      add(w.label + (w.partial ? ' (جزء)' : '')); add(dm(w.a) + ' – ' + dm(w.b)); add(f(w.s21), 'num');
-      add(fp(w.c21), 'num ' + (w.c21 === null ? '' : w.c21 >= 0 ? 'good' : 'bad')); add(f(w.s18), 'num');
-      add(fp(w.c18), 'num ' + (w.c18 === null ? '' : w.c18 >= 0 ? 'good' : 'bad')); add(String(w.sell), 'num');
+      const n21 = w.days.filter((r) => +r.sales21 > 20).length, n18 = w.days.filter((r) => +r.sales18 > 20).length;
+      add(w.label + (w.partial ? ' (جزء)' : '')); add(dm(w.a) + ' – ' + dm(w.b));
+      add(f(w.s21), 'num'); add(avgd(w.s21, n21), 'num'); add(fp(w.c21), tone(w.c21));
+      add(f(w.s18), 'num'); add(avgd(w.s18, n18), 'num'); add(fp(w.c18), tone(w.c18));
+      add(String(w.sell), 'num');
       tr.addEventListener('click', () => pick(w.i)); tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') pick(w.i); });
       tb.append(tr); });
-    if (ws.length) { const tr = document.createElement('tr'); tr.style.fontWeight = '700';
-      window.sdTd(tr, 'الإجمالي'); window.sdTd(tr, dm(ws[0].a) + ' – ' + dm(ws[ws.length - 1].b)); window.sdTd(tr, f(d3.sum(ws, (w) => w.s21)), 'num'); window.sdTd(tr, ''); window.sdTd(tr, f(d3.sum(ws, (w) => w.s18)), 'num'); window.sdTd(tr, ''); window.sdTd(tr, String(d3.sum(ws, (w) => w.sell)), 'num'); tb.append(tr); }
+    if (!ws.length) return;
+    const fw = full(ws); const all = ws.flatMap((w) => w.days);
+    const n21 = all.filter((r) => +r.sales21 > 20).length, n18 = all.filter((r) => +r.sales18 > 20).length;
+    const t21 = d3.sum(ws, (w) => w.s21), t18 = d3.sum(ws, (w) => w.s18);
+    let tr = document.createElement('tr'); tr.className = 'avg';
+    [['متوسط الأسبوع'], [fw.length + ' أسبوع كامل'], [f(d3.mean(fw, (w) => w.s21)), 'num'], [avgd(t21, n21), 'num'], [''], [f(d3.mean(fw, (w) => w.s18)), 'num'], [avgd(t18, n18), 'num'], [''], [f(d3.mean(fw, (w) => w.sell)), 'num']].forEach(([t, c]) => window.sdTd(tr, t, c)); tb.append(tr);
+    tr = document.createElement('tr'); tr.style.fontWeight = '700';
+    [['الإجمالي'], [dm(ws[0].a) + ' – ' + dm(ws[ws.length - 1].b)], [f(t21), 'num'], [avgd(t21, n21), 'num'], [''], [f(t18), 'num'], [avgd(t18, n18), 'num'], [''], [String(d3.sum(ws, (w) => w.sell)), 'num']].forEach(([t, c]) => window.sdTd(tr, t, c)); tb.append(tr);
   });
   dash.draw('wd-sub', (el) => { const w = weeks().find((x) => x.i === SEL); el.textContent = w ? w.label + ' · ' + dm(w.a) + ' – ' + dm(w.b) : '—'; });
   dash.draw('wd-body', (tb) => {
@@ -1839,49 +1855,49 @@ dash.draw('yoy-body', (tb) => {
     const tr = document.createElement('tr'); tr.style.fontWeight = '700'; window.sdTd(tr, 'إجمالي الأسبوع'); window.sdTd(tr, f(w.s21), 'num'); window.sdTd(tr, f(w.s18), 'num'); tb.append(tr);
   });
 
-  // ---- section summaries
-  const fill = (ul, lines) => { ul.replaceChildren(); lines.filter(Boolean).forEach((t) => { const li = document.createElement('li'); li.textContent = t; ul.append(li); }); };
-  dash.draw('sm-sales', (ul) => { const P = SD.P(); if (!P) return fill(ul, ['مفيش بيانات في الفترة']);
-    fill(ul, [
-      'عيار 21: ' + f(P.sales21) + ' جم' + (P.pct21 !== null ? ' · ' + SD.pct(P.pct21) + ' من الهدف ' + f(P.target21) : ''),
-      'عيار 18: ' + f(P.sales18) + ' جم' + (P.pct18 !== null ? ' · ' + SD.pct(P.pct18) + ' من الهدف ' + f(P.target18) : ''),
-      P.proj21 ? 'التوقع لآخر الشهر: عيار 21 حوالي ' + f(P.proj21) + ' · عيار 18 حوالي ' + f(P.proj18) : null,
-      'أحسن يوم: عيار 21 ' + (P.best21_date ? dm(P.best21_date) + ' (' + f(P.best21) + ')' : '—') + ' · عيار 18 ' + (P.best18_date ? dm(P.best18_date) + ' (' + f(P.best18) + ')' : '—'),
-    ]); });
-  dash.draw('sm-reports', (ul) => { const m = SD.months(); if (!m.length) return fill(ul, ['—']);
-    const b21 = d3.greatest(m, (r) => +r.sales21), b18 = d3.greatest(m, (r) => +r.sales18), l = m[m.length - 1];
-    const a21 = d3.mean(m.slice(0, -1), (r) => +r.sales21), a18 = d3.mean(m.slice(0, -1), (r) => +r.sales18);
-    fill(ul, [
-      'أعلى شهر عيار 21: ' + SD.mlabel(b21.month) + ' (' + f(b21.sales21) + ' جم)',
-      'أعلى شهر عيار 18: ' + SD.mlabel(b18.month) + ' (' + f(b18.sales18) + ' جم)',
-      'متوسط الشهر قبل ' + SD.mlabel(l.month) + ': عيار 21 ' + f(a21) + ' · عيار 18 ' + f(a18),
-    ]); });
-  dash.draw('sm-yoy', (ul) => { const t = SD.rows('yoy').find((r) => r.month === 'total'); const r0 = SD.rows('yoy')[0];
-    if (!t) return fill(ul, ['مفيش بيانات مقارنة']);
-    fill(ul, [
-      'عيار 21: ' + f(t.s21_b) + ' مقابل ' + f(t.s21_a) + ' جم (' + fp(t.chg21) + ')',
-      'عيار 18: ' + f(t.s18_b) + ' مقابل ' + f(t.s18_a) + ' جم (' + fp(t.chg18) + ')',
-      'الفترة: ' + (r0 ? r0.label.trim() : '') + ' لحد آخر شهر في الشيت',
-    ]); });
-  dash.draw('sm-clients', (ul) => { const cs = SD.rows('client_summary')[0], cm = SD.rows('client_months')[0], tr = SD.rows('client_trend');
-    const top = SD.rows('client_period')[0];
-    fill(ul, [
-      cs ? 'عدد العملاء: ' + cs.clients + ' · وقفوا شرا آخر شهرين: ' + cs.stopped : null,
-      top && top.period_total > 0 ? 'أكبر عميل في الفترة: ' + top.client + ' (' + f(top.period_total) + ' جم)' : null,
-      tr.length ? 'زادوا في آخر 3 شهور: ' + tr.filter((r) => r.diff > 0).length + ' · قلوا: ' + tr.filter((r) => r.diff < 0).length : null,
-      cm ? 'بيانات العملاء من ' + SD.mlabel(cm.first) + ' لـ ' + SD.mlabel(cm.last) + ' (21 و18 مع بعض زي الشيت)' : null,
-    ]); });
-  dash.draw('sm-debt', (ul) => { const d = SD.rows('debt_summary')[0], a = SD.rows('area_debt')[0], o = SD.rows('over_list')[0];
-    if (!d) return fill(ul, ['—']);
-    fill(ul, [
-      'دهب عند العملاء: ' + f(d.gold21) + ' جم عيار 21 عند ' + d.debtors + ' عميل',
-      'فوق الحد: ' + d.over + ' عميل · عليهم ' + f(d.over_gold21) + ' جم (' + SD.pct(d.over_share || 0) + ')',
-      a ? 'أكبر منطقة: ' + a.area + ' (' + f(a.gold21) + ' جم)' : null,
-    ]); });
-  dash.draw('sm-branches', (ul) => { const b = SD.rows('branch_nov'); if (!b.length) return fill(ul, ['—']);
-    const line = (k) => { const r = b.filter((x) => String(x.karat) === k).sort((p, q) => +q.pct - +p.pct); if (!r.length) return null;
-      return 'عيار ' + k + ': الأعلى ' + r[0].branch + ' (' + SD.pct(+r[0].pct) + ') · الأقل ' + r[r.length - 1].branch + ' (' + SD.pct(+r[r.length - 1].pct) + ')'; };
-    fill(ul, [line('21'), line('18'), 'نسبة المحقق من هدف الشهر الحالي لكل فرع']); });
+  // ---- section summaries (charts)
+  const C21 = 'var(--g21)', C18 = 'var(--g18)', L21 = '#c9a58c', L18 = '#ecc9a2';
+  const bars = (el, items, max) => { el.replaceChildren(...items.map((it) => SD.hbar(it.label, it.value, max || d3.max(items, (x) => x.value) || 1, it.color, it.text))); if (!items.length) el.textContent = '—'; };
+  const stats = (el, arr) => { el.replaceChildren(...arr.map(([v, l, cls]) => { const d = document.createElement('div'); if (cls) d.className = cls; const b = document.createElement('b'); b.textContent = v; const sp = document.createElement('span'); sp.textContent = l; d.append(b, sp); return d; })); };
+  dash.draw('sm-period', (el) => { el.textContent = SD.plabel(); });
+  dash.draw('sm-sales', (el) => { const P = SD.P(); if (!P) { el.textContent = '—'; return; }
+    const it = [];
+    if (P.pct21 !== null) it.push({ label: 'عيار 21', value: P.pct21, color: C21, text: SD.pct(P.pct21) + ' · ' + f(P.sales21) });
+    if (P.proj21) it.push({ label: 'توقع 21', value: P.proj21 / P.target21, color: L21, text: SD.pct(P.proj21 / P.target21) + ' · ' + f(P.proj21) });
+    if (P.pct18 !== null) it.push({ label: 'عيار 18', value: P.pct18, color: C18, text: SD.pct(P.pct18) + ' · ' + f(P.sales18) });
+    if (P.proj18) it.push({ label: 'توقع 18', value: P.proj18 / P.target18, color: L18, text: SD.pct(P.proj18 / P.target18) + ' · ' + f(P.proj18) });
+    if (!it.length) it.push({ label: 'عيار 21', value: P.sales21, color: C21, text: f(P.sales21) }, { label: 'عيار 18', value: P.sales18, color: C18, text: f(P.sales18) });
+    bars(el, it, Math.max(1, d3.max(it, (x) => x.value))); });
+  dash.draw('sm-months', (el) => {
+    const m = SD.months().slice(-12); el.replaceChildren(); if (!m.length) return;
+    const W = el.clientWidth || 360, H = 190, mg = { t: 10, r: 4, b: 22, l: 4 };
+    const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'مبيعات آخر 12 شهر لكل عيار');
+    const y = d3.scaleLinear().domain([0, d3.max(m, (r) => Math.max(+r.sales21, +r.sales18)) * 1.05]).range([H - mg.b, mg.t]);
+    const x0 = d3.scaleBand().domain(m.map((r) => r.month)).range([mg.l, W - mg.r]).padding(0.2);
+    const x1 = d3.scaleBand().domain(['21', '18']).range([0, x0.bandwidth()]).padding(0.06);
+    const g = svg.append('g').selectAll('g').data(m).join('g').attr('transform', (r) => `translate(${x0(r.month)},0)`);
+    [['21', C21], ['18', C18]].forEach(([k, c]) => g.append('rect').attr('x', x1(k)).attr('width', x1.bandwidth()).attr('y', (r) => y(Math.max(0, +r['sales' + k]))).attr('height', (r) => y(0) - y(Math.max(0, +r['sales' + k]))).attr('rx', 2).style('fill', c).append('title').text((r) => SD.mlabel(r.month) + ' · عيار ' + k + ': ' + f(+r['sales' + k]) + ' جم'));
+    const step = Math.ceil(m.length / Math.max(1, Math.floor(W / 46)));
+    svg.append('g').attr('transform', `translate(0,${H - mg.b})`).call(d3.axisBottom(x0).tickSize(0).tickPadding(6).tickFormat((mm, i) => (i % step ? '' : SD.AR[+mm.slice(5) - 1].slice(0, 3)))).call((gg) => gg.select('.domain').style('stroke', 'var(--line)'));
+  });
+  dash.draw('sm-yoy-p', (el) => { const r = SD.rows('yoy').filter((x) => x.month !== 'total'); el.textContent = r.length ? r[0].label.trim() + ' – ' + r[r.length - 1].label.trim() : '—'; });
+  dash.draw('sm-yoy', (el) => { const t = SD.rows('yoy').find((r) => r.month === 'total'); if (!t) { el.textContent = '—'; return; }
+    const mx = Math.max(t.s21_a, t.s21_b, t.s18_a, t.s18_b);
+    bars(el, [
+      { label: '21 · ' + t.ya, value: t.s21_a, color: L21, text: f(t.s21_a) },
+      { label: '21 · ' + t.yb, value: t.s21_b, color: C21, text: f(t.s21_b) + ' ' + fp(t.chg21) },
+      { label: '18 · ' + t.ya, value: t.s18_a, color: L18, text: f(t.s18_a) },
+      { label: '18 · ' + t.yb, value: t.s18_b, color: C18, text: f(t.s18_b) + ' ' + fp(t.chg18) },
+    ], mx); });
+  dash.draw('sm-cstats', (el) => { const cs = SD.rows('client_summary')[0], tr = SD.rows('client_trend');
+    stats(el, [[cs ? String(cs.clients) : '—', 'عميل'], [cs ? String(cs.stopped) : '—', 'وقفوا شرا', 'warn'], [String(tr.filter((r) => r.diff > 0).length), 'زادوا'], [String(tr.filter((r) => r.diff < 0).length), 'قلوا']]); });
+  dash.draw('sm-clients', (el) => { const top = SD.rows('client_period').filter((r) => r.period_total > 0).slice(0, 5);
+    bars(el, top.map((r) => ({ label: r.client.length > 22 ? r.client.slice(0, 22) + '…' : r.client, value: r.period_total, color: '#9a6b45', text: f(r.period_total) }))); });
+  dash.draw('sm-dstats', (el) => { const d = SD.rows('debt_summary')[0]; if (!d) { el.textContent = '—'; return; }
+    stats(el, [[f(d.gold21), 'جم عند العملاء'], [String(d.debtors), 'عميل مدين'], [String(d.over), 'فوق الحد', 'warn']]); });
+  dash.draw('sm-debt', (el) => { const a = SD.rows('area_debt').slice(0, 5); bars(el, a.map((r) => ({ label: r.area, value: r.gold21, color: '#b0552a', text: f(r.gold21) }))); });
+  ['21', '18'].forEach((k) => dash.draw('sm-br' + k, (el) => { const b = SD.rows('branch_nov').filter((x) => String(x.karat) === k).sort((p, q) => +q.pct - +p.pct);
+    bars(el, b.map((r) => ({ label: r.branch, value: +r.pct, color: k === '21' ? C21 : C18, text: SD.pct(+r.pct) })), Math.max(1, d3.max(b, (r) => +r.pct) || 1)); }));
 })();
 </script>
 
