@@ -485,6 +485,13 @@ body{background:#efe2d0 !important}
 .sd .pprt{appearance:none;border:0;background:rgba(255,255,255,.15);width:30px;height:30px;flex:0 0 30px;border-radius:50%;display:grid;place-items:center;cursor:pointer;margin-inline-start:6px}
 .sd .pprt svg{width:16px;height:16px;fill:#fff}.sd .pprt:hover{background:rgba(255,255,255,.3)}
 .sd .ph .phr{display:flex;align-items:center;gap:6px}
+.sd .idleh{margin:16px 0 8px;font-size:17px;padding:6px 12px;border-radius:8px;color:#fff}
+.sd .idleh.h6{background:#a3271b}.sd .idleh.h3{background:#c9781f}
+.sd .idlet td.rk{color:#8a6a4f;width:32px}
+.sd .idlet tr.r6 td:first-child{border-inline-start:4px solid #a3271b}
+.sd .idlet tr.r3 td:first-child{border-inline-start:4px solid #c9781f}
+.sd .idlek{grid-template-columns:repeat(2,minmax(0,1fr));margin:6px 0 4px}
+@media print{.sd .idleh{break-after:avoid}}
 #printhead{display:none}
 .sd .ttl h2{font-size:clamp(20px,1.8vw,30px);white-space:nowrap}.sd .ttl{min-width:0}
 @page{size:A4 landscape;margin:8mm}
@@ -880,6 +887,27 @@ body{background:#efe2d0 !important}
                 <tbody data-draw="stopped-body"></tbody>
               </table>
             </div>
+          </div>
+        </section>
+        <section class="panel" id="idle">
+          <h2 class="ph">عملاء مشتروش آخر 3 شهور وآخر 6 شهور</h2>
+          <div class="pb">
+            <p class="sub">عملاء اشتروا قبل كده وبعدين وقفوا · مترتبين بحجم مشترياتهم قبل ما يقفوا (جم) · <span data-draw="idle-range">—</span></p>
+            <div class="kpis idlek">
+              <div class="kpi"><div class="ico orange"><svg viewBox="0 0 24 24"><path d="M6 2h12v5l-4 5 4 5v5H6v-5l4-5-4-5z"/></svg></div><div><div class="l">مشتروش آخر 3 شهور</div><div class="v"><span data-draw="idle-n3">—</span></div><div class="s"><span data-draw="idle-m3">—</span></div></div></div>
+              <div class="kpi"><div class="ico" style="background:#a3271b"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 11h-6v-2h4V6h2z"/></svg></div><div><div class="l">منهم مشتروش آخر 6 شهور</div><div class="v"><span data-draw="idle-n6">—</span></div><div class="s"><span data-draw="idle-m6">—</span></div></div></div>
+            </div>
+            <h3 class="idleh h6">مشتروش آخر 6 شهور (<span data-draw="idle-c6">—</span>)</h3>
+            <div class="tw"><table class="idlet">
+              <thead><tr><th>#</th><th>العميل</th><th>المنطقة</th><th>آخر شهر اشترى فيه</th><th class="num">مشترياته قبل كده (جم)</th><th class="num">رصيده دهب عيار 21 (جم)</th></tr></thead>
+              <tbody data-draw="idle6-body"></tbody>
+            </table></div>
+            <h3 class="idleh h3">مشتروش آخر 3 شهور بس – من 3 لـ 6 شهور (<span data-draw="idle-c3">—</span>)</h3>
+            <div class="tw"><table class="idlet">
+              <thead><tr><th>#</th><th>العميل</th><th>المنطقة</th><th>آخر شهر اشترى فيه</th><th class="num">مشترياته قبل كده (جم)</th><th class="num">رصيده دهب عيار 21 (جم)</th></tr></thead>
+              <tbody data-draw="idle3-body"></tbody>
+            </table></div>
+            <p class="note">"آخر 3 شهور" = عدد العملاء في الجدولين مع بعض. الشهر الحالي داخل في الحساب حتى لو لسه مخلصش. الرصيد من شيت أرصدة العملاء، ولو العميل مش لاقيه هناك بيظهر "—".</p>
           </div>
         </section>
         <section class="panel" id="all-clients">
@@ -1397,6 +1425,55 @@ dash.draw('stopped-body', (tb) => {
     return tr;
   }));
 });
+
+dash.calc('client_idle', {
+  title: 'عملاء مشتروش من فترة',
+  description: 'عملاء اشتروا قبل كده ومشتروش في آخر 3 شهور (cls=3) أو آخر 6 شهور (cls=6) في شيت SALE، مع المنطقة ورصيد عيار 21 من شيت الأرصدة.',
+  inputs: ['client_sales', 'client_balances'],
+  fn: (clients, bals) => {
+    const ms = Object.keys(clients[0] || {}).filter((k) => /^\d{4}-\d{2}$/.test(k)).sort();
+    const norm = (x) => String(x || '').replace(/\s+/g, ' ').trim();
+    const bm = new Map(bals.map((b) => [norm(b.client), b]));
+    const out = [];
+    clients.forEach((r) => {
+      const v = (m) => +r[m] || 0;
+      const none = (n) => ms.slice(-n).every((m) => v(m) <= 0);
+      if (!none(3)) return;
+      const cls = none(6) ? 6 : 3;
+      const before = ms.slice(0, -cls);
+      if (!before.some((m) => v(m) > 0)) return;
+      const lastM = [...ms].reverse().find((m) => v(m) > 0) || null;
+      const b = bm.get(norm(r.client));
+      out.push({ client: r.client, cls, last_month: lastM, bought: Math.round(d3.sum(before, (m) => Math.max(0, v(m)))), area: b ? b.area || '' : '', gold21: b && b.gold21 != null ? +b.gold21 : null });
+    });
+    return out.sort((a, b) => b.bought - a.bought);
+  },
+});
+(function () {
+  const rows = (c) => SD.rows('client_idle').filter((r) => r.cls === c);
+  const ms = () => { const m = SD.rows('client_months')[0]; if (!m || !m.last) return null; const all = Object.keys(SD.rows('client_sales')[0] || {}).filter((k) => /^\d{4}-\d{2}$/.test(k)).sort(); return all; };
+  const span = (n) => { const a = ms(); if (!a || a.length < n) return '—'; const x = a.slice(-n); return SD.AR[+x[0].slice(5) - 1] + ' – ' + SD.mlabel(x[x.length - 1]); };
+  dash.draw('idle-range', (el) => { el.textContent = 'آخر 3 شهور: ' + span(3) + ' · آخر 6 شهور: ' + span(6); });
+  dash.draw('idle-n3', (el) => { el.textContent = SD.f0(SD.rows('client_idle').length); });
+  dash.draw('idle-n6', (el) => { el.textContent = SD.f0(rows(6).length); });
+  dash.draw('idle-m3', (el) => { el.textContent = 'مشتروش في ' + span(3); });
+  dash.draw('idle-m6', (el) => { el.textContent = 'مشتروش في ' + span(6); });
+  dash.draw('idle-c6', (el) => { el.textContent = SD.f0(rows(6).length) + ' عميل'; });
+  dash.draw('idle-c3', (el) => { el.textContent = SD.f0(rows(3).length) + ' عميل'; });
+  const body = (c) => (tb) => {
+    const d = rows(c);
+    if (!d.length) { const tr = document.createElement('tr'); const td = window.sdTd(tr, 'مفيش عملاء', ''); td.colSpan = 6; tb.replaceChildren(tr); return; }
+    tb.replaceChildren(...d.map((r, i) => {
+      const tr = document.createElement('tr'); tr.className = 'r' + c; tr.setAttribute('data-key', SD.enc(r.client));
+      window.sdTd(tr, String(i + 1), 'rk'); window.sdTd(tr, r.client, 'name'); window.sdTd(tr, r.area || '—');
+      window.sdTd(tr, r.last_month ? SD.mlabel(r.last_month) : '—'); window.sdTd(tr, SD.f0(r.bought), 'num');
+      const gt = window.sdTd(tr, r.gold21 == null ? '—' : SD.f0(r.gold21), 'num'); gt.dir = 'ltr'; gt.style.textAlign = 'right';
+      return tr;
+    }));
+  };
+  dash.draw('idle6-body', body(6));
+  dash.draw('idle3-body', body(3));
+})();
 window.sdQuery = () => (([...document.querySelectorAll('#client-search')][0] || {}).value || '').trim();
 dash.draw('clients-body', (tb) => {
   const d = SD.rows('client_sales'); if (!d.length) { tb.replaceChildren(); return; }
