@@ -491,11 +491,24 @@ body{background:#efe2d0 !important}
 .sd .idlet tr.r6 td:first-child{border-inline-start:4px solid #a3271b}
 .sd .idlet tr.r3 td:first-child{border-inline-start:4px solid #c9781f}
 .sd .idlek{grid-template-columns:repeat(2,minmax(0,1fr));margin:6px 0 4px}
-@media print{.sd .idleh{break-after:avoid}}
+@media print{.sd .idleh{break-after:avoid}.sd *{animation:none!important;transition:none!important}}
 .sd .idlet{width:100%;table-layout:auto}.sd .idlet td.mcol,.sd .idlet th.mcol{text-align:center;padding-inline:3px;min-width:38px}.sd .idlet td.name{min-width:180px}.sd .idlet th,.sd .idlet td{white-space:nowrap}.sd .idlet td.name{white-space:normal}
 .sd .idlet td.mok{background:#e3f1df;color:#1e5a1e;font-weight:600}
 .sd .idlet td.moff{background:#f9dcd6;color:#a3271b}
 .sd .idlet td.mno{color:#b9a48f}
+@media screen and (prefers-reduced-motion:no-preference){
+@keyframes sdIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes sdGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes sdWipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes sdPop{0%{opacity:0;transform:scale(.85) rotate(-25deg)}100%{opacity:1;transform:none}}
+@keyframes sdSpin{0%,70%{transform:rotate(0)}85%,100%{transform:rotate(180deg)}}
+.sd .page .panel,.sd .page .kpi,.sd .page .smcard{animation:sdIn .6s cubic-bezier(.2,.7,.2,1) both;animation-delay:var(--sdd,0s)}
+.sd .htrack>i{transform-origin:right center;animation:sdGrow 1s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--sdd,0s) + .25s)}
+.sd .chart svg{animation:sdWipe 1.2s cubic-bezier(.3,.6,.2,1) both;animation-delay:calc(var(--sdd,0s) + .2s)}
+.sd .hring svg{animation:sdPop .7s cubic-bezier(.2,.8,.2,1.2) both}
+.sd .kpi .ico svg{animation:sdPop .6s both .2s}
+.sd .idlek .kpi .ico.orange svg{animation:sdPop .6s both .2s,sdSpin 3.5s ease-in-out 1s infinite}
+}
 #printhead{display:none}
 .sd .ttl h2{font-size:clamp(20px,1.8vw,30px);white-space:nowrap}.sd .ttl{min-width:0}
 @page{size:A4 landscape;margin:8mm}
@@ -1484,6 +1497,33 @@ dash.calc('client_idle', {
   dash.draw('idle6-body', body(6));
   dash.draw('idle3-body', body(3));
 })();
+
+// ----------------------- motion: stagger + count-up
+(function () {
+  const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  window.sdMotion = () => !(mq && mq.matches) && !document.documentElement.classList.contains('pr-panel');
+  const stagger = (pg) => { let i = 0; pg.querySelectorAll('.kpi, .smcard, .panel').forEach((e) => { e.style.setProperty('--sdd', Math.min(i++, 12) * 0.07 + 's'); }); };
+  const RX = /-?\d[\d,]*(\.\d+)?/;
+  const count = (node) => {
+    const txt = node.nodeValue; const m = txt.match(RX); if (!m) return;
+    const raw = m[0], target = parseFloat(raw.replace(/,/g, '')); if (!isFinite(target) || Math.abs(target) < 2) return;
+    const dec = (m[1] || '').length ? m[1].length - 1 : 0, comma = raw.includes(',');
+    const fmt = (v) => { let x = v.toFixed(dec); if (comma) { const [a, b] = x.split('.'); x = a.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (b ? '.' + b : ''); } return x; };
+    const pre = txt.slice(0, m.index), post = txt.slice(m.index + raw.length), t0 = performance.now(), D = 1100;
+    node.__sdc = (node.__sdc || 0) + 1; const id = node.__sdc;
+    const step = (now) => { if (node.__sdc !== id) return; const k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3); node.nodeValue = pre + fmt(target * e) + post; if (k < 1) requestAnimationFrame(step); else node.nodeValue = txt; };
+    node.nodeValue = pre + fmt(0) + post; requestAnimationFrame(step);
+  };
+  const run = (pg) => {
+    if (!pg || !window.sdMotion()) return;
+    stagger(pg);
+    pg.querySelectorAll('.kpi .v, .kpi .v *, .hs .big, .hring text').forEach((el) => el.childNodes.forEach((n) => { if (n.nodeType === 3 && /\d/.test(n.nodeValue)) count(n); }));
+  };
+  const cur = () => document.querySelector('.sd .page:not([hidden])');
+  document.querySelectorAll('.sd .tab').forEach((t) => t.addEventListener('click', () => setTimeout(() => run(cur()), 30)));
+  const start = () => setTimeout(() => run(cur()), 120);
+  if (document.readyState === 'complete') start(); else window.addEventListener('load', start);
+})();
 window.sdQuery = () => (([...document.querySelectorAll('#client-search')][0] || {}).value || '').trim();
 dash.draw('clients-body', (tb) => {
   const d = SD.rows('client_sales'); if (!d.length) { tb.replaceChildren(); return; }
@@ -2020,7 +2060,7 @@ dash.draw('yoy-body', (tb) => {
       const arc = d3.arc().innerRadius(x.r0).outerRadius(x.r1).cornerRadius(15).startAngle(0);
       g.append('path').attr('d', arc({ endAngle: 2 * Math.PI })).style('fill', '#efe0cc');
       const v = x.v === null ? 0 : Math.min(1, x.v);
-      if (v > 0) g.append('path').attr('d', arc({ endAngle: 2 * Math.PI * v })).style('fill', C[x.k]).append('title').text('عيار ' + x.k + ': ' + (x.v === null ? 'مفيش هدف' : SD.pct(x.v) + ' من الهدف'));
+      if (v > 0) { const pth = g.append('path').attr('d', arc({ endAngle: 2 * Math.PI * v })).style('fill', C[x.k]); pth.append('title').text('عيار ' + x.k + ': ' + (x.v === null ? 'مفيش هدف' : SD.pct(x.v) + ' من الهدف')); if (window.sdMotion && window.sdMotion()) pth.attr('d', arc({ endAngle: 0.001 })).transition().delay(250).duration(1400).ease(d3.easeCubicOut).attrTween('d', () => (t) => arc({ endAngle: 2 * Math.PI * v * t })); }
       if (x.v > 1) g.append('path').attr('d', d3.arc().innerRadius(x.r0 + 6).outerRadius(x.r1 - 6).cornerRadius(10).startAngle(0)({ endAngle: 2 * Math.PI * Math.min(1, x.v - 1) })).style('fill', '#f3c27a');
     });
     const t = g.append('g').attr('text-anchor', 'middle');
