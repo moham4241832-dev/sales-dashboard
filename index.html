@@ -509,6 +509,24 @@ body{background:#efe2d0 !important}
 .sd .kpi .ico svg{animation:sdPop .6s both .2s}
 .sd .idlek .kpi .ico.orange svg{animation:sdPop .6s both .2s,sdSpin 3.5s ease-in-out 1s infinite}
 }
+.sd .seg.ysk{background:rgba(255,255,255,.15)}
+.sd .yas-ctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:12px}
+.sd .yas-ctl label{display:flex;align-items:center;gap:6px;font-weight:600;color:var(--ink)}
+.sd .yas-ctl select{font:inherit;padding:5px 10px;border-radius:8px;border:1px solid #e3cdb3;background:#fffaf3}
+.sd .yas-q{display:flex;flex-wrap:wrap;gap:4px}
+.sd .yas-q button{font:inherit;font-size:13px;border:1px solid #e3cdb3;background:#fffaf3;border-radius:999px;padding:3px 10px;cursor:pointer;color:var(--ink)}
+.sd .yas-q button:hover{background:#f6e3cc}
+.sd .yas-k{margin:6px 0 18px}
+.sd .yas-k h4{margin:0 0 8px;font-size:17px;display:flex;align-items:center;gap:8px}
+.sd .yas-k h4 i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.sd .yas-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.sd .yas-sum div{background:#fbf3e8;border:1px solid #f1e3d1;border-radius:12px;padding:10px 12px}
+.sd .yas-sum span{display:block;font-size:13px;color:var(--muted)}
+.sd .yas-sum b{font-size:24px;font-variant-numeric:tabular-nums}
+.sd .yas-sum b.up{color:#2e7d32}.sd .yas-sum b.down{color:#b3261e}
+.sd .yas-k td.up{color:#2e7d32;font-weight:600}.sd .yas-k td.down{color:#b3261e;font-weight:600}
+.sd .yas-k tr.tot td{font-weight:800;background:#f6ead9}
+@media print{.sd #ya-search .pb,.sd #ya-search [data-draw=yas-out]{display:block!important}.sd .yas-k .chart svg{height:62mm!important;width:auto!important;max-width:100%;display:block;margin:0 auto}.sd #ya-search{display:block!important}.sd #ya-search .yas-ctl{display:none}.sd .yas-k .chart{break-inside:avoid}.sd .yas-k .yas-sum{break-inside:avoid;break-after:avoid}.sd .yas-k h4{break-after:avoid}.sd .yas-k+.yas-k{break-before:page}}
 #printhead{display:none}
 .sd .ttl h2{font-size:clamp(20px,1.8vw,30px);white-space:nowrap}.sd .ttl{min-width:0}
 @page{size:A4 landscape;margin:8mm}
@@ -807,6 +825,18 @@ body{background:#efe2d0 !important}
         <section class="panel" id="ya-head">
           <h2 class="ph">تحليل 2025 و2026 <span class="seg yk" data-seg="yk"><button type="button" data-k="21" aria-pressed="true">21</button><button type="button" data-k="18" aria-pressed="false">18</button></span></h2>
           <div class="pb" style="flex:none;padding-block:10px"><p class="sub" style="margin:0" data-draw="ya-sub">—</p></div>
+        </section>
+        <section class="panel" id="ya-search">
+          <h2 class="ph">بحث في مبيعات 2025 و2026 <span class="seg ysk"><button type="button" data-k="21" aria-pressed="true">21</button><button type="button" data-k="18" aria-pressed="false">18</button><button type="button" data-k="both" aria-pressed="false">الاتنين</button></span></h2>
+          <div class="pb">
+            <div class="yas-ctl">
+              <label>من شهر <select id="yas-from"></select></label>
+              <label>لحد شهر <select id="yas-to"></select></label>
+              <span class="yas-q"><button type="button" data-r="all">كل الشهور</button><button type="button" data-r="q1">ر1</button><button type="button" data-r="q2">ر2</button><button type="button" data-r="q3">ر3</button><button type="button" data-r="q4">ر4</button><button type="button" data-r="h1">نص أول</button><button type="button" data-r="h2">نص تاني</button></span>
+            </div>
+            <div data-draw="yas-out"></div>
+            <p class="note">من شيت "مبيعات 2025 و2026" · بالجرام · كل عيار لوحده ومفيش جمع بين 21 و18 · فوق كل عمود رقمه، وتحت كل شهر نسبة التغير (أخضر زيادة · أحمر نقص).</p>
+          </div>
         </section>
         <div class="kpis">
           <div class="kpi"><div class="ico" data-draw="ya-ico1"><svg viewBox="0 0 24 24"><path d="M7 2h2v2h6V2h2v2h3v18H4V4h3zm-1 7v11h12V9z"/></svg></div>
@@ -1524,6 +1554,86 @@ dash.calc('client_idle', {
   const start = () => setTimeout(() => run(cur()), 120);
   if (document.readyState === 'complete') start(); else window.addEventListener('load', start);
 })();
+
+// ---------- 2025 vs 2026: search / range compare ----------
+(function () {
+  let K = '21';
+  const all = () => SD.rows('yoy').filter((r) => r.month !== 'total');
+  const yrs = () => { const r = SD.rows('yoy')[0]; return r ? [r.ya, r.yb] : [2025, 2026]; };
+  const fs = document.getElementById('yas-from'), ts = document.getElementById('yas-to');
+  const fill = () => {
+    const ms = all(); if (!ms.length || fs.options.length) return;
+    ms.forEach((r, i) => { fs.add(new Option(r.label.trim(), i)); ts.add(new Option(r.label.trim(), i)); });
+    const last = ms.reduce((t, r, i) => ((r.s21_b != null && +r.s21_b) || (r.s18_b != null && +r.s18_b) ? i : t), ms.length - 1);
+    fs.value = 0; ts.value = last;
+  };
+  const sg = (v) => (v >= 0 ? '+' : '−');
+  const fd = (v) => '‎' + sg(v) + SD.f0(Math.abs(v));
+  const fp = (v) => (v == null || !isFinite(v) ? '—' : '‎' + sg(v) + SD.pct(Math.abs(v)));
+  const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+  const block = (k, rows) => {
+    const [ya, yb] = yrs();
+    const A = (r) => (r['s' + k + '_a'] == null ? null : +r['s' + k + '_a']), B = (r) => (r['s' + k + '_b'] == null ? null : +r['s' + k + '_b']);
+    const both = rows.filter((r) => A(r) != null && B(r) != null);
+    const ta = d3.sum(both, A), tb = d3.sum(both, B), ch = ta ? (tb - ta) / ta : null;
+    const box = mk('div', 'yas-k');
+    const h = mk('h4'); const dot = mk('i'); dot.style.background = k === '21' ? 'var(--g21)' : 'var(--g18)'; h.append(dot, document.createTextNode('عيار ' + k + ' · ' + (rows.length ? rows[0].label.trim() + (rows.length > 1 ? ' – ' + rows[rows.length - 1].label.trim() : '') : '')));
+    box.append(h);
+    const sm = mk('div', 'yas-sum');
+    const cell = (l, v, cls) => { const d = mk('div'); d.append(mk('span', '', l)); const b = mk('b', cls || '', v); b.dir = 'ltr'; d.append(b); sm.append(d); };
+    cell('إجمالي ' + ya + ' (جم)', SD.f0(ta)); cell('إجمالي ' + yb + ' (جم)', SD.f0(tb));
+    cell('الفرق (جم)', fd(tb - ta), tb >= ta ? 'up' : 'down'); cell('التغير', fp(ch), ch == null ? '' : (ch >= 0 ? 'up' : 'down'));
+    box.append(sm);
+    // chart
+    const W = 960, H = 330, mg = { t: 34, r: 16, b: 58, l: 16 };
+    const svg = d3.select(box).append('div').attr('class', 'chart').append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'مقارنة ' + ya + ' و' + yb + ' عيار ' + k);
+    const x0 = d3.scaleBand().domain(rows.map((r) => r.month)).range([mg.l, W - mg.r]).paddingInner(0.22).paddingOuter(0.05);
+    const x1 = d3.scaleBand().domain(['a', 'b']).range([0, x0.bandwidth()]).padding(0.08);
+    const mx = d3.max(rows, (r) => Math.max(A(r) || 0, B(r) || 0)) || 1;
+    const y = d3.scaleLinear().domain([0, mx * 1.08]).range([H - mg.b, mg.t]);
+    const colA = k === '21' ? '#cfae92' : '#f1d2ad', colB = k === '21' ? 'var(--g21)' : 'var(--g18)';
+    svg.append('line').attr('x1', mg.l).attr('x2', W - mg.r).attr('y1', y(0)).attr('y2', y(0)).style('stroke', '#3b2010').style('stroke-width', 1.5);
+    const fsz = rows.length > 8 ? 10 : 12.5;
+    rows.forEach((r) => {
+      const g = svg.append('g').attr('transform', `translate(${x0(r.month)},0)`);
+      [['a', A(r), colA, ya], ['b', B(r), colB, yb]].forEach(([key, v, c, yr]) => {
+        if (v == null) return;
+        const xx = x1(key), bw = x1.bandwidth(), yy = y(Math.max(0, v));
+        g.append('rect').attr('x', xx).attr('y', yy).attr('width', bw).attr('height', Math.max(0, y(0) - yy)).attr('rx', 2).style('fill', c).append('title').text(r.label.trim() + ' ' + yr + ': ' + SD.f0(v) + ' جم');
+        const t = g.append('text').attr('x', xx + bw / 2).attr('y', yy - 5).attr('text-anchor', 'middle').style('font-size', fsz + 'px').style('font-weight', 700).style('fill', '#3b2010').text(SD.f0(v));
+        if (rows.length > 8) t.attr('transform', `rotate(-90 ${xx + bw / 2} ${yy - 5})`).attr('text-anchor', 'start').attr('dy', '0.35em').attr('y', yy - 5);
+      });
+      const cx = x0.bandwidth() / 2;
+      g.append('text').attr('x', cx).attr('y', H - mg.b + 20).attr('text-anchor', 'middle').style('font-size', '13px').style('font-weight', 700).style('fill', 'var(--ink)').text(r.label.trim());
+      const a = A(r), b = B(r), c2 = a && b != null ? (b - a) / a : null;
+      if (c2 != null) g.append('text').attr('x', cx).attr('y', H - mg.b + 40).attr('text-anchor', 'middle').attr('direction', 'ltr').style('font-size', '12.5px').style('font-weight', 700).style('fill', c2 >= 0 ? '#2e7d32' : '#b3261e').text((c2 >= 0 ? '+' : '−') + SD.pct(Math.abs(c2)));
+    });
+    const lg = svg.append('g').attr('transform', `translate(${W - mg.r},12)`);
+    [[colB, String(yb)], [colA, String(ya)]].forEach(([c, t], i) => { const gg = lg.append('g').attr('transform', `translate(${-i * 90},0)`); gg.append('rect').attr('x', -14).attr('y', -9).attr('width', 12).attr('height', 12).attr('rx', 2).style('fill', c); gg.append('text').attr('x', -20).attr('y', 1).attr('text-anchor', 'end').style('font-size', '13px').style('fill', 'var(--ink)').text(t); });
+    // table
+    const tw = mk('div', 'tw'); const tbl = mk('table'); const th = mk('thead'); const hr = mk('tr');
+    ['الشهر', String(ya), String(yb), 'الفرق', 'التغير'].forEach((t, i) => { const e = mk('th', i ? 'num' : '', t); hr.append(e); }); th.append(hr); tbl.append(th);
+    const tbd = mk('tbody');
+    const row = (lbl, a, b, cls) => { const tr = mk('tr', cls || ''); window.sdTd(tr, lbl); window.sdTd(tr, a == null ? '—' : SD.f0(a), 'num'); window.sdTd(tr, b == null ? '—' : SD.f0(b), 'num'); const d = a != null && b != null ? b - a : null; const c3 = d != null && a ? d / a : null; const t1 = window.sdTd(tr, d == null ? '—' : fd(d), 'num ' + (d == null ? '' : d >= 0 ? 'up' : 'down')); t1.dir = 'ltr'; t1.style.textAlign = 'right'; const t2 = window.sdTd(tr, fp(c3), 'num ' + (c3 == null ? '' : c3 >= 0 ? 'up' : 'down')); t2.dir = 'ltr'; t2.style.textAlign = 'right'; tbd.append(tr); };
+    rows.forEach((r) => row(r.label.trim(), A(r), B(r)));
+    if (rows.length > 1) row('الإجمالي', ta, tb, 'tot');
+    tbl.append(tbd); tw.append(tbl); box.append(tw);
+    if (both.length < rows.length) box.append(mk('p', 'note', 'الشهور اللي مالهاش رقم في السنتين مش داخلة في الإجمالي.'));
+    return box;
+  };
+  dash.draw('yas-out', (el) => {
+    fill(); const ms = all(); if (!ms.length) { el.textContent = 'مفيش بيانات'; return; }
+    let a = +fs.value, b = +ts.value; if (a > b) [a, b] = [b, a];
+    const rows = ms.slice(a, b + 1);
+    el.replaceChildren(...(K === 'both' ? ['21', '18'] : [K]).map((k) => block(k, rows)));
+  });
+  const go = () => dash.draw('yas-out');
+  fs.addEventListener('change', go); ts.addEventListener('change', go);
+  document.querySelectorAll('.sd .seg.ysk button').forEach((b) => b.addEventListener('click', () => { K = b.dataset.k; document.querySelectorAll('.sd .seg.ysk button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); go(); }));
+  const R = { all: [0, 11], q1: [0, 2], q2: [3, 5], q3: [6, 8], q4: [9, 11], h1: [0, 5], h2: [6, 11] };
+  document.querySelectorAll('.sd .yas-q button').forEach((b) => b.addEventListener('click', () => { fill(); const n = fs.options.length - 1; const [a, c] = R[b.dataset.r]; fs.value = Math.min(a, n); ts.value = Math.min(c, n); go(); }));
+  document.querySelectorAll('.sd .tab[data-tab="yoyp"]').forEach((t) => t.addEventListener('click', () => setTimeout(go, 0)));
+})();
 window.sdQuery = () => (([...document.querySelectorAll('#client-search')][0] || {}).value || '').trim();
 dash.draw('clients-body', (tb) => {
   const d = SD.rows('client_sales'); if (!d.length) { tb.replaceChildren(); return; }
@@ -1875,7 +1985,7 @@ dash.draw('yoy-body', (tb) => {
   const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12v5H6zM4 8h16a2 2 0 0 1 2 2v7h-4v5H6v-5H2v-7a2 2 0 0 1 2-2zm4 9v3h8v-3z"/></svg>';
   const pageOf = (el) => el.closest('.page');
   const pageName = (pg) => { const t = document.querySelector('.sd .tab[data-tab="' + pg.id + '"]'); return t ? t.textContent.trim() : ''; };
-  const panelName = (pn) => { const h = pn.querySelector(':scope > .ph'); if (!h) return ''; const c = h.cloneNode(true); c.querySelectorAll('.seg,.pprt,button').forEach((x) => x.remove()); const k = h.querySelector('.seg button[aria-pressed="true"]'); return c.textContent.trim() + (k ? ' · عيار ' + k.dataset.k : ''); };
+  const panelName = (pn) => { const h = pn.querySelector(':scope > .ph'); if (!h) return ''; const c = h.cloneNode(true); c.querySelectorAll('.seg,.pprt,button').forEach((x) => x.remove()); const k = h.querySelector('.seg button[aria-pressed="true"]'); let extra = k ? (k.dataset.k === 'both' ? ' · عيار 21 و18 (كل عيار لوحده)' : ' · عيار ' + k.dataset.k) : ''; if (pn.id === 'ya-search') { const f = document.getElementById('yas-from'), t = document.getElementById('yas-to'); if (f && f.selectedOptions[0]) extra += ' · ' + f.selectedOptions[0].text + (t.value !== f.value ? ' – ' + t.selectedOptions[0].text : ''); } return c.textContent.trim() + extra; };
   const NOPERIOD = ['yoyp', 'debt'];
   const today = () => { const d = new Date(); return d.getDate() + ' ' + SD.AR[d.getMonth()] + ' ' + d.getFullYear(); };
   const fileDate = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
