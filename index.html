@@ -496,7 +496,7 @@ body{background:#efe2d0 !important}
 .sd .idlet td.mok{background:#e3f1df;color:#1e5a1e;font-weight:600}
 .sd .idlet td.moff{background:#f9dcd6;color:#a3271b}
 .sd .idlet td.mno{color:#b9a48f}
-@media screen and (prefers-reduced-motion:no-preference){
+@media screen{
 @keyframes sdIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes sdGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes sdWipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
@@ -1501,7 +1501,7 @@ dash.calc('client_idle', {
 // ----------------------- motion: stagger + count-up
 (function () {
   const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-  window.sdMotion = () => !(mq && mq.matches) && !document.documentElement.classList.contains('pr-panel');
+  window.sdMotion = () => !document.documentElement.classList.contains('pr-panel');
   const stagger = (pg) => { let i = 0; pg.querySelectorAll('.kpi, .smcard, .panel').forEach((e) => { e.style.setProperty('--sdd', Math.min(i++, 12) * 0.07 + 's'); }); };
   const RX = /-?\d[\d,]*(\.\d+)?/;
   const count = (node) => {
