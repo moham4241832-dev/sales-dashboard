@@ -172,6 +172,15 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       const c = str(row[0]); if (!c) return;
       client_balances.push({ n: String(client_balances.length + 1), client: c, area: str(row[cArea]) || 'غير محدد', credit_limit: r2(num(row[cLim]) || 0), gold21: r2(num(row[cGold]) || 0), cash: r2(num(row[cCash]) || 0), status: str(row[cStat]) });
     });
+    const scol = {};
+    (sl[0] || []).forEach((h, j) => { const k = str(h).toUpperCase().slice(0, 3); if (MON[k]) scol[j] = (MON[k] <= lmo ? ly : ly - 1) + '-' + String(MON[k]).padStart(2, '0'); });
+    const salse_clients = [];
+    sl.slice(1).forEach((row) => {
+      const c = str(row[0]); if (!c) return;
+      const o = { client: c, area: str(row[cArea]) || '' };
+      Object.entries(scol).forEach(([j, k]) => { o[k] = r2(num(row[j]) || 0); });
+      salse_clients.push(o);
+    });
 
     // ---- 2025 vs 2026 sheet (first column header "البيان")
     let yoy = [];
@@ -213,7 +222,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     } catch (e) { /* keep previous */ }
 
     daily.forEach((d) => { delete d._i; });
-    return { daily_sales: daily, monthly_sales: monthly, client_sales, client_balances, yoy: yoy.length ? yoy : (window.__DATA.yoy || []), branch_aug, branch_nov: branch_nov.length ? branch_nov : window.__DATA.branch_nov };
+    return { daily_sales: daily, monthly_sales: monthly, client_sales, client_balances, salse_clients, yoy: yoy.length ? yoy : (window.__DATA.yoy || []), branch_aug, branch_nov: branch_nov.length ? branch_nov : window.__DATA.branch_nov };
   }
   window.SDextract = async (buf) => extract(await readWorkbook(buf));
 
@@ -259,7 +268,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     timer = setInterval(async () => {
       if (!handle || document.hidden) return;
       try { if ((await handle.queryPermission({ mode: 'read' })) === 'granted') await fromHandle(true); } catch (e) {}
-    }, 30000);
+    }, 5000);
   }
   async function pick() {
     if (window.showOpenFilePicker) {
