@@ -263,13 +263,19 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if (auto && f.lastModified === lastMod) return;
     await readFile(f, auto);
   }
+  let busy = false;
+  async function check() {
+    if (!handle || busy) return;
+    busy = true;
+    try { if ((await handle.queryPermission({ mode: 'read' })) === 'granted') await fromHandle(true); } catch (e) {}
+    busy = false;
+  }
   function watch() {
     clearInterval(timer);
-    timer = setInterval(async () => {
-      if (!handle || document.hidden) return;
-      try { if ((await handle.queryPermission({ mode: 'read' })) === 'granted') await fromHandle(true); } catch (e) {}
-    }, 5000);
+    timer = setInterval(check, 2000);
   }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+  window.addEventListener('focus', check);
   async function pick() {
     if (window.showOpenFilePicker) {
       try {
