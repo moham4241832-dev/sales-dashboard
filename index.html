@@ -380,16 +380,17 @@ body{background:#d7dde8 !important}
 .sd .tagline{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-size:19px;line-height:1.6;color:#e2e8f2}
 /* ---------- main ---------- */
 .sd .main{flex:1;min-width:0;display:flex;flex-direction:column}
-.sd .topbar{background:linear-gradient(90deg,#09275a,#13397b 55%,#09275a);color:#fff;display:flex;align-items:center;gap:22px;padding:16px 26px;flex-wrap:wrap}
-.sd .today{display:flex;align-items:center;gap:12px;padding-left:22px;border-left:2px solid rgba(255,255,255,.35)}
-.sd .today svg{width:44px;height:44px;fill:#fff}
-.sd .today small{display:block;font-size:13px;opacity:.9}
-.sd .today b{font-size:19px}
-.sd .ttl{flex:1;text-align:center;min-width:240px}
-.sd .ttl h2{margin:0;font-size:30px;font-weight:800;color:#fff;letter-spacing:.3px}
-.sd .ttl p{margin:2px 0 0;font-family:Georgia,serif;font-style:italic;font-size:17px;color:#d8e0ed}
-.sd .flt{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.sd .flt label{display:flex;flex-direction:column;font-size:11px;color:#ccd6e7;gap:3px}
+.sd .topbar{background:linear-gradient(90deg,#09275a,#13397b 55%,#09275a);color:#fff;display:flex;align-items:center;gap:14px 18px;padding:18px 28px 0;flex-wrap:wrap}
+.sd .ttl{order:0;flex:1 1 320px;text-align:right;min-width:240px}
+.sd .ttl h2{margin:0;font-size:28px;font-weight:800;color:#fff;letter-spacing:.2px;line-height:1.3}
+.sd .ttl p{margin:4px 0 0;font-size:14.5px;font-weight:500;color:#d8e0ed;letter-spacing:.5px}
+.sd .today{order:1;display:flex;align-items:center;gap:10px;padding:8px 16px;border-radius:12px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22)}
+.sd .today svg{width:30px;height:30px;fill:#fff}
+.sd .today small{display:block;font-size:12.5px;opacity:.85;line-height:1.3}
+.sd .today b{font-size:17px;line-height:1.3}
+.sd .topbar .prt{order:2}
+.sd .flt{order:3;flex:1 1 100%;display:flex;gap:10px 22px;flex-wrap:wrap;align-items:center;margin:0 -28px;padding:12px 28px;background:rgba(0,0,0,.16);border-top:1px solid rgba(255,255,255,.14)}
+.sd .flt label{display:flex;flex-direction:row;align-items:center;font-size:14px;font-weight:600;color:#ccd6e7;gap:8px}
 .sd .flt select{appearance:none;font:inherit;font-size:14px;color:#fff;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23fff' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat left 12px center;border:1.5px solid rgba(255,255,255,.75);border-radius:10px;padding:9px 14px 9px 34px;min-width:132px;cursor:pointer}
 .sd .flt select option{color:#0e192b;background:#fff}
 .sd .content{padding:20px 22px 30px}
@@ -587,11 +588,13 @@ body{background:#d7dde8 !important}
   .sd .tab svg{width:18px;height:18px;flex-basis:18px}
 }
 @media (max-width:700px){
-  .sd .topbar{padding:14px 14px 16px;gap:12px}
-  .sd .ttl{order:-1;flex:1 1 100%;min-width:0}
+  .sd .topbar{padding:14px 14px 0;gap:12px}
+  .sd .ttl{order:-1;flex:1 1 100%;min-width:0;text-align:center}
+  .sd .flt{margin:0 -14px;padding:10px 14px}
+  .sd .flt label{flex-direction:column;align-items:stretch;gap:4px;font-size:12px}
   .sd .ttl h2{font-size:22px}
   .sd .ttl p{font-size:14px}
-  .sd .today{border:0;padding:0}
+  .sd .today{padding:6px 12px}
   .sd .today svg{width:32px;height:32px}
   .sd .today b{font-size:16px}
   .sd .flt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
