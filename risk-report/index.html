@@ -829,7 +829,7 @@ body{background:#e9eaed !important}
     const box = document.createElement('div'); box.id = 'print-one'; document.body.appendChild(box);
     const st = document.createElement('style');
     st.textContent = '#print-one{display:none}.sd .cardpdf{appearance:none;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.1);color:#fff;font:inherit;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;cursor:pointer;margin-inline-start:auto}.sd .cardpdf:hover{background:#b3262e}' +
-      '@media print{body.one .sd{display:none!important}body.one #print-one{display:block!important;direction:rtl}body.one #print-one .panel{break-inside:auto}body.one #print-one .cardpdf{display:none}@page{size:A4 landscape;margin:10mm}}';
+      '@media print{body.one > .sd{display:none!important}body.one #print-one{display:block!important;direction:rtl}body.one #print-one .panel{break-inside:auto}body.one #print-one .cardpdf{display:none}@page{size:A4 landscape;margin:10mm}}';
     document.head.appendChild(st);
     document.querySelectorAll('.sd .panel > .ph').forEach((h) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'cardpdf'; b.textContent = 'PDF ⬇'; b.title = 'اطبع أو احفظ الكارت ده لوحده PDF';
@@ -837,7 +837,7 @@ body{background:#e9eaed !important}
         ev.stopPropagation();
         const panel = h.parentElement; const wrap = document.createElement('div'); wrap.className = 'sd'; wrap.setAttribute('dir', 'rtl');
         wrap.style.cssText = 'display:block;background:#fff;min-height:0';
-        const c = panel.cloneNode(true); c.style.boxShadow = 'none'; wrap.appendChild(c);
+        const c = panel.cloneNode(true); const pw = panel.offsetWidth; c.style.boxShadow = 'none'; c.style.width = pw + 'px'; c.style.margin = '0 auto'; c.style.zoom = String(Math.min(1.6, 1020 / pw)); wrap.appendChild(c);
         box.replaceChildren(wrap); document.body.classList.add('one');
         const t0 = document.title; document.title = (h.firstChild && h.firstChild.textContent || 'كارت').trim();
         setTimeout(() => window.print(), 50);
