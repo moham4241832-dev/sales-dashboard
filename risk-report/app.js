@@ -135,11 +135,12 @@
     $('k-days').textContent = f0(b.avg_days); $('k-days25').textContent = f0(a.avg_days);
     const sc = scored(); const n = (g) => sc.filter((r) => r.grade === g).length;
     const pct = b.over_pct_end, rising = b.over60_end_g > a.over60_end_g;
-    const v = pct >= 10 ? ['خطر', '#c0392b'] : (pct >= 5 || rising) ? ['محتاج متابعة', '#d9991a'] : ['كويس', '#1e8a3c'];
+    const v = pct >= 30 ? ['خطر', '#b3262e'] : (pct >= 10 || rising) ? ['محتاج متابعة', '#d9991a'] : ['كويس', '#1e8a3c'];
     $('verdict').textContent = v[0]; $('verdict').style.color = v[1];
     const ins = [
-      `الدهب المتأخر أكتر من شهرين ${rising ? 'زاد' : 'قل'} من ${f0(a.over60_end_g)} لـ ${f0(b.over60_end_g)} جم.`,
+      `الدهب المتأخر أكتر من 30 يوم ${rising ? 'زاد' : 'قل'} من ${f0(a.over60_end_g)} لـ ${f0(b.over60_end_g)} جم.`,
       `نسبة المتأخر من المديونية ${f1(a.over_pct_end)}% ← ${f1(b.over_pct_end)}%.`,
+      `بس ${f1(b.ontime_pct)}% من الدهب بيتدفع خلال الـ 30 يوم (2025: ${f1(a.ontime_pct)}%).`,
       `العملاء اللي عليهم متأخرات: ${b.n_over_end} بدل ${a.n_over_end}.`,
       `العملاء دفعوا ${f1(b.collect_pct)}% من اللي خدوه في 2026.`,
       `${n('عالي')} خطر · ${n('متوسط')} محتاج متابعة · ${n('منخفض')} كويس.`,
@@ -151,7 +152,7 @@
     const ms = months();
     bars($('ch-over'), ms, 'over60_g', (r) => r.m >= '2026' ? '#b3262e' : '#aeb3bc', (r) => [mshort(r.m), `متأخر ${f0(r.over60_g)} جم`, `من ${f0(r.recv_g)} جم (${f1(r.over_pct)}%)`, `${r.n_over} عميل`]);
     donut($('ch-grades'), [{l: 'كويس', v: n('منخفض'), c: GC['منخفض']}, {l: 'محتاج متابعة', v: n('متوسط'), c: GC['متوسط']}, {l: 'خطر', v: n('عالي'), c: GC['عالي']}]);
-    const rl = real(); const ages = [['أقل من شهر', 'age_0_30', '#1e8a3c'], ['شهر لشهرين', 'age_31_60', '#a7b1c2'], ['شهرين لـ3', 'age_61_90', '#d9991a'], ['أكتر من 3 شهور', 'age_90p', '#c0392b']];
+    const rl = real(); const ages = [['أقل من شهر', 'age_0_30', '#1e8a3c'], ['شهر لشهرين', 'age_31_60', '#e0a030'], ['شهرين لـ3', 'age_61_90', '#d0602a'], ['أكتر من 3 شهور', 'age_90p', '#c0392b']];
     hbars($('aging'), ages.map(([l, k, c]) => ({label: l, v: d3.sum(rl, (r) => r[k] || 0), color: c})), (v) => f0(v) + ' جم');
     const risk = sc.filter((r) => r.grade === 'عالي' || (r.grade === 'متوسط' && r.bal_g > 300)).sort((p, q) => q.score - p.score).slice(0, 8);
     $('t-risk').replaceChildren(...risk.map((r) => { const tr = el('tr', 'click'); const td = (t, c) => { const x = el('td', c, t); tr.append(x); return x; };
@@ -160,8 +161,9 @@
     const hi = sc.filter((r) => r.grade === 'عالي');
     const big = real().slice().sort((p, q) => q.bal_g - p.bal_g)[0];
     const act = [
-      `وقف السحب الجديد لعملاء «خطر» (${hi.length} عميل) لحد ما يقفلوا المتأخر.`,
+      `عملاء «خطر» (${hi.length} عميل) يتعاملوا كاش لحد ما يقفلوا كل اللي عدّى الـ 30 يوم.`,
       big ? `أكبر رصيد عند ${big.name} (${f0(big.bal_g)} جم): جدول سداد أسبوعي.` : null,
+      `أي فاتورة تعدّي 30 يوم توقف السحب الجديد للعميل لحد ما تتدفع.`,
       `متابعة أسبوعية لعملاء «محتاج متابعة» والالتزام بالحد المقترح لكل عميل.`,
       `أي رصيد عدّى عليه أكتر من 3 شهور يتحول للتحصيل القانوني أو التسوية.`
     ].filter(Boolean);
@@ -169,8 +171,8 @@
   }
   function yoy() {
     const a = Y('2025'), b = Y('2026');
-    const L = [['الدهب اللي على العملاء (آخر السنة)', 'recv_end_g', ' جم', null], ['متأخر أكتر من شهرين (آخر السنة)', 'over60_end_g', ' جم', false], ['نسبة المتأخر من المديونية', 'over_pct_end', '%', false, true],
-      ['عملاء عليهم متأخرات', 'n_over_end', ' عميل', false], ['العملاء خدوا في السنة', 'sales_g', ' جم', true], ['العملاء دفعوا في السنة', 'pay_g', ' جم', true], ['دفعوا كام من اللي خدوه', 'collect_pct', '%', true, true], ['بيدفعوا الفاتورة بعد', 'avg_days', ' يوم', false]];
+    const L = [['الدهب اللي على العملاء (آخر السنة)', 'recv_end_g', ' جم', null], ['متأخر أكتر من 30 يوم (آخر السنة)', 'over60_end_g', ' جم', false], ['نسبة المتأخر من المديونية', 'over_pct_end', '%', false, true],
+      ['عملاء عليهم متأخرات', 'n_over_end', ' عميل', false], ['اتدفع خلال الـ 30 يوم', 'ontime_pct', '%', true, true], ['العملاء خدوا في السنة', 'sales_g', ' جم', true], ['العملاء دفعوا في السنة', 'pay_g', ' جم', true], ['دفعوا كام من اللي خدوه', 'collect_pct', '%', true, true], ['بيدفعوا الفاتورة بعد', 'avg_days', ' يوم', false]];
     $('t-cmp').replaceChildren(...L.map(([l, k, u, goodUp, pts]) => { const tr = el('tr'); tr.append(el('td', null, l));
       const fm = (v) => v == null ? '—' : ((k.includes('pct') || k === 'avg_days') ? f1(v) : f0(v)) + u;
       tr.append(el('td', 'num', fm(a[k])), el('td', 'num', fm(b[k]))); const c = el('td', 'num'); const ar = arrow(a[k], b[k], goodUp === true, pts); if (goodUp === null) ar.style.color = '#0e192b'; c.append(ar); tr.append(c); return tr; }));
@@ -191,7 +193,8 @@
     const rows = custs().filter((r) => !S.grade || r.grade === S.grade).sort((p, q) => (q.score ?? -1) - (p.score ?? -1));
     $('t-all').replaceChildren(...rows.map((r) => { const tr = el('tr', 'click'); const td = (t, c) => { const x = el('td', c, t); tr.append(x); return x; };
       td(r.name, 'name'); td(r.seg); const g = el('td'); g.append(pill(r.grade, r.status)); tr.append(g);
-      td(f0(r.bal_g), 'num'); td(f0(r.bal_egp), 'num'); td(r.fifo_days == null ? '—' : f0(r.fifo_days), 'num');
+      td(f0(r.bal_g), 'num'); td(f0(r.bal_egp), 'num'); const fd = td(r.fifo_days == null ? '—' : f0(r.fifo_days), 'num'); if (r.fifo_days > 30) fd.style.color = '#b3262e';
+      td(r.ontime_pct == null ? '—' : f1(r.ontime_pct) + '%', 'num');
       const o = td(r.over60_g > 0.5 ? f0(r.over60_g) : '—', 'num'); if (r.over60_g > 0.5) o.style.color = '#c0392b';
       const rp = td(r.rp == null ? '—' : f1(r.rp) + '%', 'num'); if (r.rp > 10) rp.style.color = '#b3262e';
       td(f0(r.mon_sales_g), 'num'); td(r.limit_g == null ? '—' : f0(r.limit_g), 'num');
@@ -207,21 +210,22 @@
     $('c-kpis').replaceChildren(
       card('عليه دهب', f0(r.bal_g), r.bal_g < 0 ? 'جم · إحنا اللي علينا له' : 'جم · أعلى رصيد ' + f0(r.max_bal_g)),
       card('عليه فلوس', f0(r.bal_egp), 'جنيه مصنعية'),
-      card('بيدفع الفاتورة بعد', f0(r.fifo_days), 'يوم في المتوسط', r.fifo_days > 55 ? 'bad' : r.fifo_days > 40 ? 'warn' : 'good'),
-      card('متأخر أكتر من شهرين', f0(r.over60_g), 'جم', r.over60_g > 5 ? 'bad' : 'good'),
+      card('بيدفع الفاتورة بعد', f0(r.fifo_days), 'يوم · المفروض 30', r.fifo_days > 45 ? 'bad' : r.fifo_days > 30 ? 'warn' : 'good'),
+      card('بيدفع في الميعاد', r.ontime_pct == null ? '—' : f1(r.ontime_pct) + '%', 'من الدهب اتدفع خلال 30 يوم', r.ontime_pct < 40 ? 'bad' : r.ontime_pct < 70 ? 'warn' : 'good'),
+      card('متأخر أكتر من 30 يوم', f0(r.over60_g), 'جم', r.over60_g > 5 ? 'bad' : 'good'),
       card('بيسحب في الشهر', f0(r.mon_sales_g), 'جم في المتوسط'),
       card('المرتجعات', r.rp == null ? '—' : f1(r.rp) + '%', `رجّع ${f0(r.rr)} من ${f0(r.rs)} جم`, r.rp > 10 ? 'bad' : r.rp > 5 ? 'warn' : 'good'));
     const ms = D.mon.filter((x) => x.id === r.id);
     lines($('c-bal'), [{name: 'عليه', color: '#b3262e', rows: ms}], 'b', (v) => f0(v) + ' جم', true);
     pairBars($('c-flow'), ms, 's', 'p', ['خد', 'دفع']);
     const L = [];
-    L.push(r.fifo_days > 55 ? `بيتأخر في الدفع: حوالي ${f0(r.fifo_days)} يوم للفاتورة.` : r.fifo_days > 40 ? `دفعه متوسط: حوالي ${f0(r.fifo_days)} يوم للفاتورة.` : `بيدفع بسرعة: حوالي ${f0(r.fifo_days)} يوم للفاتورة.`);
-    if (r.over60_g > 5) L.push(`عليه ${f0(r.over60_g)} جم فات عليهم أكتر من شهرين.`);
+    L.push(r.fifo_days > 30 ? `بيعدّي مدة الآجل: بيدفع الفاتورة بعد حوالي ${f0(r.fifo_days)} يوم بدل 30 (متأخر ${f0(r.fifo_days - 30)} يوم في المتوسط).` : `ملتزم بمدة الآجل: بيدفع الفاتورة خلال حوالي ${f0(r.fifo_days)} يوم.`);
+    if (r.over60_g > 5) L.push(`عليه ${f0(r.over60_g)} جم فات عليهم أكتر من 30 يوم.`);
     if (r.bal_g > 0 && r.mon_sales_g > 0) L.push(`اللي عليه يساوي سحب ${f1(r.bal_g / r.mon_sales_g)} شهر.`);
     if (r.days_since_pay > 30 && r.bal_g > 20) L.push(`آخر مرة دفع من ${r.days_since_pay} يوم وعليه رصيد.`);
     if (r.activity !== 'نشط') L.push('بطّل يسحب من أكتر من 4 شهور.');
     if (r.rp > 10) L.push(`نسبة المرتجع عالية: بيرجّع ${f1(r.rp)}% من اللي بيسحبه (${f0(r.rr)} جم). محتاج نعرف السبب (موديلات، جودة، ولا بيسحب زيادة عن احتياجه).`);
-    L.push((r.grade === 'عالي' ? 'نصيحتي: ميخدش بضاعة جديدة غير لما يدفع المتأخر.' : r.grade === 'متوسط' ? 'نصيحتي: متابعة تحصيل كل أسبوع.' : 'نصيحتي: عميل منتظم، نكمل معاه عادي.') + ` أقصى حد ${f0(r.limit_g)} جم ويدفع خلال ${r.terms_days} يوم.`);
+    L.push((r.grade === 'عالي' ? 'نصيحتي: يتعامل كاش لحد ما يقفل كل اللي فات عليه 30 يوم.' : r.grade === 'متوسط' ? 'نصيحتي: متابعة تحصيل كل أسبوع والالتزام بالـ 30 يوم.' : 'نصيحتي: عميل منتظم، نكمل معاه عادي.') + ` أقصى حد ${f0(r.limit_g)} جم` + (r.terms_days ? ` ويدفع خلال ${r.terms_days} يوم.` : '.'));
     $('c-rec').replaceChildren(...L.map((t) => el('li', null, t)));
   }
 
