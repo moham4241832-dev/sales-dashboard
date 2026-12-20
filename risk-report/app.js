@@ -282,8 +282,8 @@
     const map = JSON.parse(new TextDecoder().decode(plain));
     D.cust.forEach((c) => { if (map[c.id]) c.name = map[c.id]; });
     D.tc.forEach((c) => { if (map[c.id]) c.name = map[c.id]; });
-    try { sessionStorage.setItem('rm-pw', pw); } catch (x) {}
-    $('unlock-form').hidden = true; $('unlock-btn').hidden = true;
+    try { localStorage.setItem('rm-pw', pw); } catch (x) {}
+    $('unlock-form').hidden = true; $('unlock-btn').hidden = true; $('lock-btn').hidden = false;
     const n = $('names-note'); if (n) n.textContent = 'الأسماء ظاهرة';
     R[S.tab]();
   }
@@ -291,5 +291,6 @@
   $('unlock-form').addEventListener('submit', (ev) => { ev.preventDefault(); $('unlock-msg').textContent = '...';
     unlock($('unlock-pw').value.trim()).catch(() => { $('unlock-msg').textContent = 'كلمة السر غلط'; }); });
   showTab('home');
-  try { const p = sessionStorage.getItem('rm-pw'); if (p) unlock(p).catch(() => {}); } catch (x) {}
+  try { const p = localStorage.getItem('rm-pw'); if (p) unlock(p).catch(() => { try { localStorage.removeItem('rm-pw'); } catch (y) {} }); } catch (x) {}
+  $('lock-btn').addEventListener('click', () => { try { localStorage.removeItem('rm-pw'); } catch (x) {} location.reload(); });
 })();
