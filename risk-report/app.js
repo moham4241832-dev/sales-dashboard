@@ -1,0 +1,241 @@
+(function () {
+  const D = window.__DATA;
+  const f0 = d3.format(',.0f'), f1 = d3.format(',.1f');
+  const AR = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  const mshort = (m) => AR[+m.slice(5) - 1].slice(0, 3) + ' ' + m.slice(2, 4);
+  const EXCL = ['حساب نقدي', 'حساب داخلي', 'حساب تول'];
+  const GL = {'عالي': 'خطر', 'متوسط': 'محتاج متابعة', 'منخفض': 'كويس'};
+  const GP = {'عالي': 'no', 'متوسط': 'wait', 'منخفض': 'ok'};
+  const GC = {'عالي': '#c0392b', 'متوسط': '#d9991a', 'منخفض': '#1e8a3c'};
+  const S = {seg: 'all', grade: '', sel: null, tab: 'home'};
+  const $ = (id) => document.getElementById(id);
+  const inSeg = (r) => S.seg === 'all' || r.seg === S.seg;
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const pill = (g, status) => el('span', 'pill ' + (GP[g] || ''), GL[g] || status || '—');
+  const Y = (y) => D.ty.find((r) => r.seg === S.seg && r.year === y);
+
+  /* ---- tooltip ---- */
+  function tipFor(box) {
+    let t = box.querySelector(':scope > .tip');
+    if (!t) { t = el('div', 'tip'); t.hidden = true; box.appendChild(t); }
+    return t;
+  }
+  function showTip(box, t, ev, lines) {
+    t.replaceChildren(...lines.map((l, i) => { const d = el('div', null, l); if (i === 0) d.style.fontWeight = '700'; return d; }));
+    t.hidden = false;
+    const r = box.getBoundingClientRect();
+    let x = ev.clientX - r.left + 12, y = ev.clientY - r.top + 12;
+    if (x + t.offsetWidth > r.width) x = Math.max(0, ev.clientX - r.left - t.offsetWidth - 12);
+    if (y + t.offsetHeight > r.height) y = Math.max(0, ev.clientY - r.top - t.offsetHeight - 12);
+    t.style.left = x + 'px'; t.style.top = y + 'px';
+  }
+
+  /* ---- charts ---- */
+  function axes(svg, x, y, W, H, m, rows, fmt) {
+    svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisRight(y).ticks(4).tickSize(W - m.l - m.r).tickFormat(''))
+      .call((g) => { g.select('.domain').remove(); g.selectAll('line').attr('stroke', '#d6dde8'); });
+    svg.append('g').attr('transform', `translate(${W - m.r + 6},0)`).call(d3.axisRight(y).ticks(4).tickFormat(fmt || f0))
+      .call((g) => { g.select('.domain').remove(); g.selectAll('line').remove(); g.selectAll('text').attr('text-anchor', 'end').attr('dx', '2.4em').style('font-size', '11px').style('fill', '#48566f'); });
+    const step = Math.ceil(rows.length / Math.max(3, Math.floor(W / 60)));
+    const g = svg.append('g').attr('transform', `translate(0,${H - m.b})`);
+    rows.forEach((r, i) => { if (i % step) return; const cx = x.bandwidth ? x(r.m) + x.bandwidth() / 2 : x(r.m); g.append('text').attr('x', cx).attr('y', 16).attr('text-anchor', 'middle').style('font-size', '11px').style('fill', '#48566f').text(mshort(r.m)); });
+    g.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('stroke', '#a7b1c2');
+  }
+  function bars(box, rows, key, colorFn, tipFn) {
+    box.replaceChildren();
+    const W = box.clientWidth || 500, H = 240, m = {t: 12, r: 52, b: 26, l: 6};
+    const x = d3.scaleBand().domain(rows.map((r) => r.m)).range([W - m.r, m.l]).padding(0.2);
+    const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r[key]) || 1]).range([H - m.b, m.t]).nice();
+    const svg = d3.select(box).append('svg').attr('width', W).attr('height', H).attr('role', 'img');
+    axes(svg, x, y, W, H, m, rows);
+    svg.selectAll('.b').data(rows).join('rect').attr('x', (r) => x(r.m)).attr('width', x.bandwidth()).attr('y', (r) => y(r[key])).attr('height', (r) => y(0) - y(r[key])).attr('rx', 3).attr('fill', colorFn);
+    const t = tipFor(box);
+    svg.selectAll('.h').data(rows).join('rect').attr('x', (r) => x(r.m)).attr('width', x.bandwidth()).attr('y', m.t).attr('height', H - m.t - m.b).attr('fill', 'transparent')
+      .on('mousemove', (ev, r) => showTip(box, t, ev, tipFn(r))).on('mouseleave', () => { t.hidden = true; });
+  }
+  function pairBars(box, rows, a, b, labels) {
+    box.replaceChildren();
+    const W = box.clientWidth || 500, H = 240, m = {t: 12, r: 52, b: 26, l: 6};
+    const x = d3.scaleBand().domain(rows.map((r) => r.m)).range([W - m.r, m.l]).padding(0.18);
+    const x1 = d3.scaleBand().domain(['a', 'b']).range([x.bandwidth(), 0]).padding(0.08);
+    const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => Math.max(r[a], r[b])) || 1]).range([H - m.b, m.t]).nice();
+    const svg = d3.select(box).append('svg').attr('width', W).attr('height', H).attr('role', 'img');
+    axes(svg, x, y, W, H, m, rows);
+    const g = svg.append('g').selectAll('g').data(rows).join('g').attr('transform', (r) => `translate(${x(r.m)},0)`);
+    g.append('rect').attr('x', x1('a')).attr('width', x1.bandwidth()).attr('y', (r) => y(Math.max(0, r[a]))).attr('height', (r) => y(0) - y(Math.max(0, r[a]))).attr('fill', '#a7b1c2');
+    g.append('rect').attr('x', x1('b')).attr('width', x1.bandwidth()).attr('y', (r) => y(Math.max(0, r[b]))).attr('height', (r) => y(0) - y(Math.max(0, r[b]))).attr('fill', '#1e8a3c');
+    const t = tipFor(box);
+    g.append('rect').attr('width', x.bandwidth()).attr('y', m.t).attr('height', H - m.t - m.b).attr('fill', 'transparent')
+      .on('mousemove', (ev, r) => showTip(box, t, ev, [mshort(r.m), `${labels[0]} ${f0(r[a])} جم`, `${labels[1]} ${f0(r[b])} جم`])).on('mouseleave', () => { t.hidden = true; });
+  }
+  function lines(box, series, key, fmt, zero) {
+    box.replaceChildren();
+    const rows = series[0].rows; if (!rows.length) return;
+    const W = box.clientWidth || 500, H = 240, m = {t: 12, r: 52, b: 26, l: 6};
+    const x = d3.scalePoint().domain(rows.map((r) => r.m)).range([W - m.r - 16, m.l + 12]);
+    const all = series.flatMap((s) => s.rows.map((r) => r[key]));
+    const y = d3.scaleLinear().domain([Math.min(0, d3.min(all)), Math.max(1, d3.max(all))]).range([H - m.b, m.t]).nice();
+    const svg = d3.select(box).append('svg').attr('width', W).attr('height', H).attr('role', 'img');
+    axes(svg, x, y, W, H, m, rows, fmt);
+    if (zero) svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0)).attr('stroke', '#5d697e').attr('stroke-dasharray', '4 4');
+    const t = tipFor(box);
+    series.forEach((s) => {
+      svg.append('path').datum(s.rows).attr('d', d3.line().x((r) => x(r.m)).y((r) => y(r[key]))).attr('fill', 'none').attr('stroke', s.color).attr('stroke-width', 2.5);
+      svg.append('g').selectAll('circle').data(s.rows).join('circle').attr('cx', (r) => x(r.m)).attr('cy', (r) => y(r[key])).attr('r', 3.5).attr('fill', s.color)
+        .on('mousemove', (ev, r) => showTip(box, t, ev, [mshort(r.m), `${s.name}: ${(fmt || f0)(r[key])}`])).on('mouseleave', () => { t.hidden = true; });
+    });
+  }
+  function hbars(box, items, fmt, color, onClick) {
+    box.replaceChildren();
+    if (!items.length) { box.append(el('p', 'note', 'مفيش عملاء هنا.')); return; }
+    const mx = d3.max(items, (i) => i.v) || 1;
+    items.forEach((i) => {
+      const row = el('div', 'hrow'); row.append(el('div', 'nm', i.label));
+      const tr = el('div', 'htrack'); const b = el('i'); b.style.width = Math.max(1, i.v / mx * 100) + '%'; b.style.background = i.color || color; tr.append(b);
+      row.append(tr, el('div', 'hval', fmt(i.v)));
+      if (onClick) { row.style.cursor = 'pointer'; row.addEventListener('click', () => onClick(i)); }
+      box.append(row);
+    });
+  }
+  function donut(box, parts) {
+    box.replaceChildren();
+    const W = box.clientWidth || 300, H = 200, R = 80;
+    const svg = d3.select(box).append('svg').attr('width', W).attr('height', H);
+    const g = svg.append('g').attr('transform', `translate(${W / 2},${H / 2})`);
+    const arcs = d3.pie().sort(null).value((p) => p.v)(parts);
+    g.selectAll('path').data(arcs).join('path').attr('d', d3.arc().innerRadius(52).outerRadius(R)).attr('fill', (a) => a.data.c);
+    const tot = d3.sum(parts, (p) => p.v);
+    g.append('text').attr('text-anchor', 'middle').attr('y', 2).style('font-size', '26px').style('font-weight', '800').style('fill', '#0e192b').text(tot);
+    g.append('text').attr('text-anchor', 'middle').attr('y', 22).style('font-size', '12px').style('fill', '#52617b').text('عميل');
+    const lg = el('div', 'legend'); lg.style.justifyContent = 'center';
+    parts.forEach((p) => { const s = el('span', null, `${p.l} ${p.v}`); s.style.setProperty('--sw', p.c); lg.append(s); });
+    box.append(lg);
+  }
+
+  /* ---- data helpers ---- */
+  const custs = () => D.cust.filter(inSeg);
+  const scored = () => custs().filter((r) => r.score != null);
+  const real = () => custs().filter((r) => !EXCL.includes(r.status));
+  const months = () => D.tm.filter((r) => r.seg === S.seg).map((r) => ({m: r.month, ...r}));
+  function arrow(a, b, goodUp, pts) {
+    const s = el('span', 'ar');
+    if (a == null || b == null || a === b) { s.textContent = '—'; return s; }
+    const d = b - a, up = d > 0;
+    s.classList.add(up ? 'up' : 'dn'); if (goodUp) s.classList.add('goodup');
+    s.textContent = (up ? '▲ ' : '▼ ') + (pts ? f1(Math.abs(d)) + ' نقطة' : (a ? Math.abs(Math.round(d / Math.abs(a) * 100)) + '%' : ''));
+    return s;
+  }
+
+  /* ---- pages ---- */
+  function home() {
+    const a = Y('2025'), b = Y('2026');
+    $('k-recv').textContent = f0(b.recv_end_g); $('k-recv25').textContent = f0(a.recv_end_g);
+    $('k-over').textContent = f0(b.over60_end_g); $('k-over25').textContent = f0(a.over60_end_g);
+    $('k-pct').textContent = f1(b.over_pct_end) + '%'; $('k-pct25').textContent = f1(a.over_pct_end) + '%';
+    $('k-days').textContent = f0(b.avg_days); $('k-days25').textContent = f0(a.avg_days);
+    const sc = scored(); const n = (g) => sc.filter((r) => r.grade === g).length;
+    const pct = b.over_pct_end, rising = b.over60_end_g > a.over60_end_g;
+    const v = pct >= 10 ? ['خطر', '#c0392b'] : (pct >= 5 || rising) ? ['محتاج متابعة', '#d9991a'] : ['كويس', '#1e8a3c'];
+    $('verdict').textContent = v[0]; $('verdict').style.color = v[1];
+    const ins = [
+      `الدهب المتأخر أكتر من شهرين ${rising ? 'زاد' : 'قل'} من ${f0(a.over60_end_g)} لـ ${f0(b.over60_end_g)} جم.`,
+      `نسبة المتأخر من المديونية ${f1(a.over_pct_end)}% ← ${f1(b.over_pct_end)}%.`,
+      `العملاء اللي عليهم متأخرات: ${b.n_over_end} بدل ${a.n_over_end}.`,
+      `العملاء دفعوا ${f1(b.collect_pct)}% من اللي خدوه في 2026.`,
+      `${n('عالي')} خطر · ${n('متوسط')} محتاج متابعة · ${n('منخفض')} كويس.`
+    ];
+    if (S.seg === 'all') { const a18 = D.ty.find((r) => r.seg === '18' && r.year === '2025'), b18 = D.ty.find((r) => r.seg === '18' && r.year === '2026'), a21 = D.ty.find((r) => r.seg === '21' && r.year === '2025'), b21 = D.ty.find((r) => r.seg === '21' && r.year === '2026');
+      ins.push(`عيار 18: ${f0(a18.over60_end_g)} ← ${f0(b18.over60_end_g)} جم متأخر · عيار 21: ${f0(a21.over60_end_g)} ← ${f0(b21.over60_end_g)} جم.`); }
+    $('insights').replaceChildren(...ins.map((t) => el('li', null, t)));
+    const ms = months();
+    bars($('ch-over'), ms, 'over60_g', (r) => r.m >= '2026' ? '#c0392b' : '#a7b1c2', (r) => [mshort(r.m), `متأخر ${f0(r.over60_g)} جم`, `من ${f0(r.recv_g)} جم (${f1(r.over_pct)}%)`, `${r.n_over} عميل`]);
+    donut($('ch-grades'), [{l: 'كويس', v: n('منخفض'), c: GC['منخفض']}, {l: 'محتاج متابعة', v: n('متوسط'), c: GC['متوسط']}, {l: 'خطر', v: n('عالي'), c: GC['عالي']}]);
+    const rl = real(); const ages = [['أقل من شهر', 'age_0_30', '#1e8a3c'], ['شهر لشهرين', 'age_31_60', '#a7b1c2'], ['شهرين لـ3', 'age_61_90', '#d9991a'], ['أكتر من 3 شهور', 'age_90p', '#c0392b']];
+    hbars($('aging'), ages.map(([l, k, c]) => ({label: l, v: d3.sum(rl, (r) => r[k] || 0), color: c})), (v) => f0(v) + ' جم');
+    const risk = sc.filter((r) => r.grade === 'عالي' || (r.grade === 'متوسط' && r.bal_g > 300)).sort((p, q) => q.score - p.score).slice(0, 8);
+    $('t-risk').replaceChildren(...risk.map((r) => { const tr = el('tr', 'click'); const td = (t, c) => { const x = el('td', c, t); tr.append(x); return x; };
+      td(r.name + ' (' + r.seg + ')', 'name'); const g = el('td'); g.append(pill(r.grade)); tr.append(g); td(f0(r.bal_g), 'num'); const o = td(r.over60_g > 0.5 ? f0(r.over60_g) : '—', 'num'); if (r.over60_g > 0.5) o.style.color = '#c0392b'; td(f0(r.fifo_days), 'num');
+      tr.addEventListener('click', () => openCust(r.id)); return tr; }));
+    const hi = sc.filter((r) => r.grade === 'عالي');
+    const big = real().slice().sort((p, q) => q.bal_g - p.bal_g)[0];
+    const act = [
+      `وقف السحب الجديد لعملاء «خطر» (${hi.length} عميل) لحد ما يقفلوا المتأخر.`,
+      big ? `أكبر رصيد عند ${big.name} (${f0(big.bal_g)} جم): جدول سداد أسبوعي.` : null,
+      `متابعة أسبوعية لعملاء «محتاج متابعة» والالتزام بالحد المقترح لكل عميل.`,
+      `أي رصيد عدّى عليه أكتر من 3 شهور يتحول للتحصيل القانوني أو التسوية.`
+    ].filter(Boolean);
+    $('actions').replaceChildren(...act.map((t) => el('li', null, t)), el('li', 'x', 'الخطوات دي اقتراحات حسب الأرقام، والقرار للإدارة.'));
+  }
+  function yoy() {
+    const a = Y('2025'), b = Y('2026');
+    const L = [['الدهب اللي على العملاء (آخر السنة)', 'recv_end_g', ' جم', null], ['متأخر أكتر من شهرين (آخر السنة)', 'over60_end_g', ' جم', false], ['نسبة المتأخر من المديونية', 'over_pct_end', '%', false, true],
+      ['عملاء عليهم متأخرات', 'n_over_end', ' عميل', false], ['العملاء خدوا في السنة', 'sales_g', ' جم', true], ['العملاء دفعوا في السنة', 'pay_g', ' جم', true], ['دفعوا كام من اللي خدوه', 'collect_pct', '%', true, true], ['بيدفعوا الفاتورة بعد', 'avg_days', ' يوم', false]];
+    $('t-cmp').replaceChildren(...L.map(([l, k, u, goodUp, pts]) => { const tr = el('tr'); tr.append(el('td', null, l));
+      const fm = (v) => v == null ? '—' : ((k.includes('pct') || k === 'avg_days') ? f1(v) : f0(v)) + u;
+      tr.append(el('td', 'num', fm(a[k])), el('td', 'num', fm(b[k]))); const c = el('td', 'num'); const ar = arrow(a[k], b[k], goodUp === true, pts); if (goodUp === null) ar.style.color = '#0e192b'; c.append(ar); tr.append(c); return tr; }));
+    const s18 = D.tm.filter((r) => r.seg === '18').map((r) => ({m: r.month, ...r})), s21 = D.tm.filter((r) => r.seg === '21').map((r) => ({m: r.month, ...r}));
+    const ser = []; if (S.seg !== '21') ser.push({name: 'عيار 18', color: '#d09f3c', rows: s18}); if (S.seg !== '18') ser.push({name: 'عيار 21', color: '#0e306b', rows: s21});
+    lines($('ch-pct'), ser, 'over_pct', (v) => f1(v) + '%');
+    const tc = D.tc.filter(inSeg);
+    hbars($('worse'), tc.filter((r) => r.d > 5).sort((p, q) => q.d - p.d).slice(0, 10).map((r) => ({label: r.name + ' (' + r.seg + ')', v: r.d, id: r.id})), (v) => '+' + f0(v) + ' جم', '#c0392b', (i) => openCust(i.id));
+    hbars($('better'), tc.filter((r) => r.d < -5).sort((p, q) => p.d - q.d).slice(0, 10).map((r) => ({label: r.name + ' (' + r.seg + ')', v: -r.d, id: r.id})), (v) => '−' + f0(v) + ' جم', '#1e8a3c', (i) => openCust(i.id));
+    const ids = new Set(real().map((r) => r.id));
+    const by = d3.rollup(D.mon.filter((r) => ids.has(r.id)), (v) => ({s: d3.sum(v, (r) => r.s), p: d3.sum(v, (r) => r.p)}), (r) => r.m);
+    pairBars($('ch-flow'), Array.from(by, ([m, v]) => ({m, ...v})).sort((p, q) => p.m < q.m ? -1 : 1), 's', 'p', ['خدوا', 'دفعوا']);
+  }
+  function clients() {
+    const rl = real();
+    hbars($('top-bal'), rl.slice().sort((p, q) => q.bal_g - p.bal_g).slice(0, 10).map((r) => ({label: r.name + ' (' + r.seg + ')', v: r.bal_g, color: GC[r.grade] || '#a7b1c2', id: r.id})), (v) => f0(v) + ' جم', null, (i) => openCust(i.id));
+    hbars($('slow'), scored().filter((r) => r.activity === 'نشط').sort((p, q) => q.fifo_days - p.fifo_days).slice(0, 10).map((r) => ({label: r.name + ' (' + r.seg + ')', v: r.fifo_days, color: GC[r.grade], id: r.id})), (v) => f0(v) + ' يوم', null, (i) => openCust(i.id));
+    const rows = custs().filter((r) => !S.grade || r.grade === S.grade).sort((p, q) => (q.score ?? -1) - (p.score ?? -1));
+    $('t-all').replaceChildren(...rows.map((r) => { const tr = el('tr', 'click'); const td = (t, c) => { const x = el('td', c, t); tr.append(x); return x; };
+      td(r.name, 'name'); td(r.seg); const g = el('td'); g.append(pill(r.grade, r.status)); tr.append(g);
+      td(f0(r.bal_g), 'num'); td(f0(r.bal_egp), 'num'); td(r.fifo_days == null ? '—' : f0(r.fifo_days), 'num');
+      const o = td(r.over60_g > 0.5 ? f0(r.over60_g) : '—', 'num'); if (r.over60_g > 0.5) o.style.color = '#c0392b';
+      td(f0(r.mon_sales_g), 'num'); td(r.limit_g == null ? '—' : f0(r.limit_g), 'num');
+      tr.addEventListener('click', () => openCust(r.id)); return tr; }));
+  }
+  function one() {
+    const list = custs().filter((r) => r.score != null);
+    if (!list.some((r) => r.id === S.sel)) S.sel = list[0] && list[0].id;
+    const sel = $('csel'); sel.replaceChildren(...list.map((r) => new Option(`${r.name} · ${GL[r.grade]}`, r.id))); sel.value = S.sel;
+    const r = D.cust.find((c) => c.id === S.sel); if (!r) return;
+    const p = $('c-pill'); p.className = 'pill ' + GP[r.grade]; p.textContent = GL[r.grade];
+    const card = (l, v, s, cls) => { const k = el('div', 'kpi'); const b = el('div'); b.append(el('div', 'l', l)); const vv = el('div', 'v' + (cls ? ' ' + cls : ''), v); b.append(vv, el('div', 's', s)); k.append(b); return k; };
+    $('c-kpis').replaceChildren(
+      card('عليه دهب', f0(r.bal_g), r.bal_g < 0 ? 'جم · إحنا اللي علينا له' : 'جم · أعلى رصيد ' + f0(r.max_bal_g)),
+      card('عليه فلوس', f0(r.bal_egp), 'جنيه مصنعية'),
+      card('بيدفع الفاتورة بعد', f0(r.fifo_days), 'يوم في المتوسط', r.fifo_days > 55 ? 'bad' : r.fifo_days > 40 ? 'warn' : 'good'),
+      card('متأخر أكتر من شهرين', f0(r.over60_g), 'جم', r.over60_g > 5 ? 'bad' : 'good'),
+      card('بيسحب في الشهر', f0(r.mon_sales_g), 'جم في المتوسط'));
+    const ms = D.mon.filter((x) => x.id === r.id);
+    lines($('c-bal'), [{name: 'عليه', color: '#0e306b', rows: ms}], 'b', (v) => f0(v) + ' جم', true);
+    pairBars($('c-flow'), ms, 's', 'p', ['خد', 'دفع']);
+    const L = [];
+    L.push(r.fifo_days > 55 ? `بيتأخر في الدفع: حوالي ${f0(r.fifo_days)} يوم للفاتورة.` : r.fifo_days > 40 ? `دفعه متوسط: حوالي ${f0(r.fifo_days)} يوم للفاتورة.` : `بيدفع بسرعة: حوالي ${f0(r.fifo_days)} يوم للفاتورة.`);
+    if (r.over60_g > 5) L.push(`عليه ${f0(r.over60_g)} جم فات عليهم أكتر من شهرين.`);
+    if (r.bal_g > 0 && r.mon_sales_g > 0) L.push(`اللي عليه يساوي سحب ${f1(r.bal_g / r.mon_sales_g)} شهر.`);
+    if (r.days_since_pay > 30 && r.bal_g > 20) L.push(`آخر مرة دفع من ${r.days_since_pay} يوم وعليه رصيد.`);
+    if (r.activity !== 'نشط') L.push('بطّل يسحب من أكتر من 4 شهور.');
+    L.push((r.grade === 'عالي' ? 'نصيحتي: ميخدش بضاعة جديدة غير لما يدفع المتأخر.' : r.grade === 'متوسط' ? 'نصيحتي: متابعة تحصيل كل أسبوع.' : 'نصيحتي: عميل منتظم، نكمل معاه عادي.') + ` أقصى حد ${f0(r.limit_g)} جم ويدفع خلال ${r.terms_days} يوم.`);
+    $('c-rec').replaceChildren(...L.map((t) => el('li', null, t)));
+  }
+  function openCust(id) { S.sel = id; showTab('one'); }
+
+  /* ---- tabs & controls ---- */
+  const R = {home, yoy, clients, one};
+  function showTab(t) {
+    S.tab = t;
+    document.querySelectorAll('.sd .tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
+    document.querySelectorAll('.sd .page').forEach((p) => { p.hidden = p.id !== t; });
+    R[t](); window.scrollTo({top: 0, behavior: 'smooth'});
+  }
+  document.querySelectorAll('.sd .tab').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
+  document.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.goto)));
+  $('seg').addEventListener('change', (e) => { S.seg = e.target.value; R[S.tab](); });
+  $('csel').addEventListener('change', (e) => { S.sel = e.target.value; one(); });
+  document.querySelectorAll('#gsel button').forEach((b) => b.addEventListener('click', () => { S.grade = b.dataset.g; document.querySelectorAll('#gsel button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); clients(); }));
+  $('print-page').addEventListener('click', () => window.print());
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => R[S.tab](), 200); });
+  showTab('home');
+})();
