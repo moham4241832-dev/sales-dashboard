@@ -274,7 +274,10 @@
 
   /* ---- names unlock (AES-GCM, key from passphrase) ---- */
   const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  const norm = (pw) => String(pw || '').trim().toUpperCase().replace(/\s+/g, '').replace(/[‐-―−ـ]/g, '-');
   async function unlock(pw) {
+    pw = norm(pw);
+    if (!(window.crypto && crypto.subtle)) throw new Error('nocrypto');
     const e = D.enc, enc = new TextEncoder();
     const base = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveKey']);
     const key = await crypto.subtle.deriveKey({name: 'PBKDF2', salt: b64(e.salt), iterations: e.iter, hash: 'SHA-256'}, base, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
@@ -283,14 +286,14 @@
     D.cust.forEach((c) => { if (map[c.id]) c.name = map[c.id]; });
     D.tc.forEach((c) => { if (map[c.id]) c.name = map[c.id]; });
     try { localStorage.setItem('rm-pw', pw); } catch (x) {}
-    $('unlock-form').hidden = true; $('unlock-btn').hidden = true; $('lock-btn').hidden = false;
+    const hide = (id, v) => { const x = $(id); if (x) x.hidden = v; }; hide('unlock-form', true); hide('unlock-btn', true); hide('lock-btn', false);
     const n = $('names-note'); if (n) n.textContent = 'الأسماء ظاهرة';
     R[S.tab]();
   }
   $('unlock-btn').addEventListener('click', () => { $('unlock-btn').hidden = true; $('unlock-form').hidden = false; $('unlock-pw').focus(); });
   $('unlock-form').addEventListener('submit', (ev) => { ev.preventDefault(); $('unlock-msg').textContent = '...';
-    unlock($('unlock-pw').value.trim()).catch(() => { $('unlock-msg').textContent = 'كلمة السر غلط'; }); });
+    unlock($('unlock-pw').value).catch((err) => { $('unlock-msg').textContent = err && err.message === 'nocrypto' ? 'المتصفح ده مش بيدعم فتح الأسماء، افتح اللينك من Chrome أو Safari' : 'كلمة السر غلط'; }); });
   showTab('home');
   try { const p = localStorage.getItem('rm-pw'); if (p) unlock(p).catch(() => { try { localStorage.removeItem('rm-pw'); } catch (y) {} }); } catch (x) {}
-  $('lock-btn').addEventListener('click', () => { try { localStorage.removeItem('rm-pw'); } catch (x) {} location.reload(); });
+  if ($('lock-btn')) $('lock-btn').addEventListener('click', () => { try { localStorage.removeItem('rm-pw'); } catch (x) {} location.reload(); });
 })();
