@@ -142,7 +142,8 @@
       `نسبة المتأخر من المديونية ${f1(a.over_pct_end)}% ← ${f1(b.over_pct_end)}%.`,
       `العملاء اللي عليهم متأخرات: ${b.n_over_end} بدل ${a.n_over_end}.`,
       `العملاء دفعوا ${f1(b.collect_pct)}% من اللي خدوه في 2026.`,
-      `${n('عالي')} خطر · ${n('متوسط')} محتاج متابعة · ${n('منخفض')} كويس.`
+      `${n('عالي')} خطر · ${n('متوسط')} محتاج متابعة · ${n('منخفض')} كويس.`,
+      (() => { const r5 = D.ry.find((x) => x.seg === S.seg && x.year === '2025'), r6 = D.ry.find((x) => x.seg === S.seg && x.year === '2026'); return `نسبة المرتجعات ${f1(r5.ret_pct)}% ← ${f1(r6.ret_pct)}% (${f0(r6.ret_g)} جم في 2026).`; })()
     ];
     if (S.seg === 'all') { const a18 = D.ty.find((r) => r.seg === '18' && r.year === '2025'), b18 = D.ty.find((r) => r.seg === '18' && r.year === '2026'), a21 = D.ty.find((r) => r.seg === '21' && r.year === '2025'), b21 = D.ty.find((r) => r.seg === '21' && r.year === '2026');
       ins.push(`عيار 18: ${f0(a18.over60_end_g)} ← ${f0(b18.over60_end_g)} جم متأخر · عيار 21: ${f0(a21.over60_end_g)} ← ${f0(b21.over60_end_g)} جم.`); }
@@ -192,6 +193,7 @@
       td(r.name, 'name'); td(r.seg); const g = el('td'); g.append(pill(r.grade, r.status)); tr.append(g);
       td(f0(r.bal_g), 'num'); td(f0(r.bal_egp), 'num'); td(r.fifo_days == null ? '—' : f0(r.fifo_days), 'num');
       const o = td(r.over60_g > 0.5 ? f0(r.over60_g) : '—', 'num'); if (r.over60_g > 0.5) o.style.color = '#c0392b';
+      const rp = td(r.rp == null ? '—' : f1(r.rp) + '%', 'num'); if (r.rp > 10) rp.style.color = '#b3262e';
       td(f0(r.mon_sales_g), 'num'); td(r.limit_g == null ? '—' : f0(r.limit_g), 'num');
       tr.addEventListener('click', () => openCust(r.id)); return tr; }));
   }
@@ -207,7 +209,8 @@
       card('عليه فلوس', f0(r.bal_egp), 'جنيه مصنعية'),
       card('بيدفع الفاتورة بعد', f0(r.fifo_days), 'يوم في المتوسط', r.fifo_days > 55 ? 'bad' : r.fifo_days > 40 ? 'warn' : 'good'),
       card('متأخر أكتر من شهرين', f0(r.over60_g), 'جم', r.over60_g > 5 ? 'bad' : 'good'),
-      card('بيسحب في الشهر', f0(r.mon_sales_g), 'جم في المتوسط'));
+      card('بيسحب في الشهر', f0(r.mon_sales_g), 'جم في المتوسط'),
+      card('المرتجعات', r.rp == null ? '—' : f1(r.rp) + '%', `رجّع ${f0(r.rr)} من ${f0(r.rs)} جم`, r.rp > 10 ? 'bad' : r.rp > 5 ? 'warn' : 'good'));
     const ms = D.mon.filter((x) => x.id === r.id);
     lines($('c-bal'), [{name: 'عليه', color: '#b3262e', rows: ms}], 'b', (v) => f0(v) + ' جم', true);
     pairBars($('c-flow'), ms, 's', 'p', ['خد', 'دفع']);
@@ -217,13 +220,40 @@
     if (r.bal_g > 0 && r.mon_sales_g > 0) L.push(`اللي عليه يساوي سحب ${f1(r.bal_g / r.mon_sales_g)} شهر.`);
     if (r.days_since_pay > 30 && r.bal_g > 20) L.push(`آخر مرة دفع من ${r.days_since_pay} يوم وعليه رصيد.`);
     if (r.activity !== 'نشط') L.push('بطّل يسحب من أكتر من 4 شهور.');
+    if (r.rp > 10) L.push(`نسبة المرتجع عالية: بيرجّع ${f1(r.rp)}% من اللي بيسحبه (${f0(r.rr)} جم). محتاج نعرف السبب (موديلات، جودة، ولا بيسحب زيادة عن احتياجه).`);
     L.push((r.grade === 'عالي' ? 'نصيحتي: ميخدش بضاعة جديدة غير لما يدفع المتأخر.' : r.grade === 'متوسط' ? 'نصيحتي: متابعة تحصيل كل أسبوع.' : 'نصيحتي: عميل منتظم، نكمل معاه عادي.') + ` أقصى حد ${f0(r.limit_g)} جم ويدفع خلال ${r.terms_days} يوم.`);
     $('c-rec').replaceChildren(...L.map((t) => el('li', null, t)));
+  }
+
+  function retPage() {
+    const ry = (y) => D.ry.find((r) => r.seg === S.seg && r.year === y);
+    const a = ry('2025'), b = ry('2026');
+    $('r-g26').textContent = f0(b.ret_g); $('r-g25').textContent = f0(a.ret_g);
+    $('r-p26').textContent = f1(b.ret_pct) + '%'; $('r-p25').textContent = f1(a.ret_pct) + '%';
+    $('r-p26').parentElement.className = 'v ' + (b.ret_pct > a.ret_pct ? 'bad' : 'good');
+    const sc = scored().filter((r) => r.rs >= 300);
+    $('r-n10').textContent = sc.filter((r) => r.rp > 10).length;
+    $('r-tot').textContent = f0(a.ret_g + b.ret_g);
+    const ms = D.rm.filter((r) => r.seg === S.seg).map((r) => ({m: r.month, ...r}));
+    bars($('ch-ret'), ms, 'ret_g', (r) => r.m >= '2026' ? '#e0a030' : '#aeb3bc', (r) => [mshort(r.m), `رجع ${f0(r.ret_g)} جم`, `من ${f0(r.sales_g)} جم مسحوب (${f1(r.ret_pct)}%)`]);
+    const ser = []; if (S.seg !== '21') ser.push({name: 'عيار 18', color: '#e0a030', rows: D.rm.filter((r) => r.seg === '18').map((r) => ({m: r.month, ...r}))});
+    if (S.seg !== '18') ser.push({name: 'عيار 21', color: '#2b303a', rows: D.rm.filter((r) => r.seg === '21').map((r) => ({m: r.month, ...r}))});
+    lines($('ch-retp'), ser, 'ret_pct', (v) => f1(v) + '%');
+    const pc = (v) => v == null ? '—' : f1(v) + '%';
+    hbars($('r-toppct'), sc.slice().sort((p, q) => q.rp - p.rp).slice(0, 10).map((r) => ({label: r.name + ' (' + r.seg + ')', v: r.rp, color: r.rp > 10 ? '#b3262e' : '#e0a030', id: r.id})), (v) => f1(v) + '%', null, (i) => openCust(i.id));
+    hbars($('r-topg'), custs().filter((r) => !EXCL.includes(r.status) && r.rr > 0).sort((p, q) => q.rr - p.rr).slice(0, 10).map((r) => ({label: r.name + ' (' + r.seg + ')', v: r.rr, color: '#2b303a', id: r.id})), (v) => f0(v) + ' جم', null, (i) => openCust(i.id));
+    const rows = custs().filter((r) => !EXCL.includes(r.status) && r.rs > 0).sort((p, q) => (q.rp ?? -1) - (p.rp ?? -1));
+    $('t-ret').replaceChildren(...rows.map((r) => { const tr = el('tr', 'click'); const td = (t, c) => { const x = el('td', c, t); tr.append(x); return x; };
+      td(r.name, 'name'); td(r.seg); td(f0(r.rs), 'num'); td(f0(r.rr), 'num');
+      const p = td(pc(r.rp), 'num'); if (r.rp > 10) { p.style.color = '#b3262e'; p.style.fontWeight = '700'; }
+      td(pc(r.rp25), 'num'); td(pc(r.rp26), 'num');
+      const c = el('td', 'num'); if (r.rp25 != null && r.rp26 != null) c.append(arrow(r.rp25, r.rp26, false, true)); else c.textContent = '—'; tr.append(c);
+      if (r.score != null) tr.addEventListener('click', () => openCust(r.id)); return tr; }));
   }
   function openCust(id) { S.sel = id; showTab('one'); }
 
   /* ---- tabs & controls ---- */
-  const R = {home, yoy, clients, one};
+  const R = {home, yoy, clients, one, ret: retPage};
   function showTab(t) {
     S.tab = t;
     document.querySelectorAll('.sd .tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
