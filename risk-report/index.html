@@ -296,6 +296,42 @@ body{background:#d7dde8 !important}
 }
 </style>
 <style>
+
+/* ===== risk theme ===== */
+body{background:#e9eaed !important}
+.sd{--brown:#1b1f27;--brown2:#2b303a;--g21:#2b303a;--g18:#e0a030;--card:#fbfbfc;--line:#d9dbe0;--ink:#15181e;--muted:#5d6470;
+  --cds-border:#e3c9c9;background:linear-gradient(180deg,#eef0f2,#e3e5e9) !important}
+.sd .side{background:linear-gradient(180deg,#14171d 0%,#1d2129 60%,#121419 100%) !important;border-left:3px solid #b3262e}
+.sd .brand{border-bottom:1px solid rgba(255,255,255,.07)}
+.sd .tab{color:#d5d8de}
+.sd .tab:hover{background:rgba(179,38,46,.18)}
+.sd .tab[aria-selected="true"]{background:linear-gradient(180deg,#c8323a,#9e1f27) !important;color:#fff !important;box-shadow:0 4px 14px rgba(158,31,39,.45)}
+.sd .swoosh::before{border-top-color:#b3262e !important}
+.sd .tagline{color:#d5d8de}
+.sd .topbar{background:linear-gradient(90deg,#1b1f27,#2b303a 55%,#1b1f27) !important;border-bottom:3px solid #b3262e}
+.sd .flt{background:rgba(0,0,0,.22) !important}
+.sd .today{background:rgba(255,255,255,.08) !important}
+.sd .ph{background:linear-gradient(90deg,#1f232b,#2d323c) !important;border-bottom:3px solid #b3262e}
+.sd .kpi{border-color:#dcdee3 !important}
+.sd .kpi:nth-child(1){border-top:4px solid #2b303a}
+.sd .kpi:nth-child(2){border-top:4px solid #b3262e}
+.sd .kpi:nth-child(3){border-top:4px solid #e0a030}
+.sd .kpi:nth-child(4){border-top:4px solid #1e8a3c}
+.sd .ico{background:#2b303a !important}
+.sd .ico.orange{background:#b3262e !important}
+.sd .ico.caramel{background:#e0a030 !important}
+.sd .ico.green{background:#1e8a3c !important}
+.sd th{background:#ecedf0 !important;color:#15181e !important;border-bottom:2px solid #b3262e !important}
+.sd .htrack{border-right-color:#2b303a !important}
+.sd .ins li::marker{color:#b3262e}
+.sd .gsel button[aria-pressed="true"]{background:#b3262e !important;border-color:#b3262e !important}
+.sd .csel{border-color:#2b303a !important}
+.sd tbody tr.click:hover td{background:#f6e9ea !important}
+.sd .verdict b{letter-spacing:.3px}
+.sd .pill.no{background:#b3262e !important;color:#fff !important}
+.sd .pill.wait{background:#f1b84a !important;color:#3a2600 !important}
+.sd .pill.ok{background:#2f9e55 !important;color:#fff !important}
+
 .sd .verdict{display:flex;align-items:center;gap:14px;padding:4px 0 10px}
 .sd .verdict b{font-size:26px;color:#d9991a}
 .sd .ar{font-weight:700} .sd .ar.up{color:#c0392b} .sd .ar.dn{color:#1e8a3c}
@@ -314,7 +350,7 @@ body{background:#d7dde8 !important}
 </head><body>
 <div class="sd" lang="ar">
   <aside class="side">
-    <div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#fff" d="M8 44h20l-3-10H11zM36 44h20l-3-10H39zM22 30h20l-3-10H25z"/><path fill="#f0d59e" d="M6 46h52v4H6z"/></svg><h1>إدارة المخاطر<br> الإسكندرية</h1></div>
+    <div class="brand"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path d="M32 4 8 13v17c0 15 10.3 26.6 24 30 13.7-3.4 24-15 24-30V13L32 4z" fill="#b3262e"/><path d="M32 9.5 13 16.6V30c0 12.1 8.1 21.6 19 24.6 10.9-3 19-12.5 19-24.6V16.6L32 9.5z" fill="#1b1f27"/><rect x="29" y="19" width="6" height="19" rx="3" fill="#f1b84a"/><circle cx="32" cy="45" r="3.6" fill="#f1b84a"/></svg><h1>إدارة المخاطر<br> الإسكندرية</h1></div>
     <nav class="nav" role="tablist" aria-label="أقسام الداشبورد">
       <button class="tab" role="tab" data-tab="home" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg>الرئيسية</button>
       <button class="tab" role="tab" data-tab="yoy" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M3 20h18v2H3zM5 10h3v8H5zm5-4h3v12h-3zm5 6h3v6h-3zM16 3l4 4-1.4 1.4L17 6.8V9h-2V3z"/></svg>2025 و2026</button>
@@ -344,7 +380,7 @@ body{background:#d7dde8 !important}
         </div>
         <div class="row3">
           <section class="panel"><h2 class="ph">تقييم الفرع</h2><div class="pb"><div class="verdict"><b id="verdict">—</b></div><ul class="ins" id="insights"></ul></div></section>
-          <section class="panel"><h2 class="ph">المتأخرات شهر بشهر</h2><div class="pb"><div class="legend"><span style="--sw:#a7b1c2">2025</span><span style="--sw:#c0392b">2026</span></div><div class="chart" id="ch-over"></div><p class="note">الذهب اللي فات عليه أكتر من شهرين في آخر كل شهر (جم)</p></div></section>
+          <section class="panel"><h2 class="ph">المتأخرات شهر بشهر</h2><div class="pb"><div class="legend"><span style="--sw:#aeb3bc">2025</span><span style="--sw:#b3262e">2026</span></div><div class="chart" id="ch-over"></div><p class="note">الذهب اللي فات عليه أكتر من شهرين في آخر كل شهر (جم)</p></div></section>
           <section class="panel"><h2 class="ph">حالة العملاء</h2><div class="pb"><div class="chart" id="ch-grades" style="min-height:200px"></div><div class="hbars" id="aging"></div><p class="note">تحت: الدهب اللي على العملاء حسب عمره</p></div></section>
         </div>
         <div class="row2">
@@ -356,7 +392,7 @@ body{background:#d7dde8 !important}
       <section class="page" id="yoy" hidden>
         <div class="row2">
           <section class="panel"><h2 class="ph">مقارنة السنتين</h2><div class="pb" style="padding:0"><div class="tw"><table class="cmp"><thead><tr><th>البيان</th><th class="num">2025</th><th class="num">2026 (لحد 20/12)</th><th class="num">التغيير</th></tr></thead><tbody id="t-cmp"></tbody></table></div></div></section>
-          <section class="panel"><h2 class="ph">نسبة المتأخر من المديونية</h2><div class="pb"><div class="legend"><span style="--sw:#d09f3c">عيار 18</span><span style="--sw:#0e306b">عيار 21</span></div><div class="chart" id="ch-pct"></div><p class="note">من كل 100 جم على العملاء، كام جم متأخر أكتر من شهرين</p></div></section>
+          <section class="panel"><h2 class="ph">نسبة المتأخر من المديونية</h2><div class="pb"><div class="legend"><span style="--sw:#e0a030">عيار 18</span><span style="--sw:#2b303a">عيار 21</span></div><div class="chart" id="ch-pct"></div><p class="note">من كل 100 جم على العملاء، كام جم متأخر أكتر من شهرين</p></div></section>
         </div>
         <div class="row2">
           <section class="panel"><h2 class="ph">متأخراتهم زادت</h2><div class="pb"><div class="hbars" id="worse"></div></div></section>

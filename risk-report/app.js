@@ -6,7 +6,7 @@
   const EXCL = ['حساب نقدي', 'حساب داخلي', 'حساب تول'];
   const GL = {'عالي': 'خطر', 'متوسط': 'محتاج متابعة', 'منخفض': 'كويس'};
   const GP = {'عالي': 'no', 'متوسط': 'wait', 'منخفض': 'ok'};
-  const GC = {'عالي': '#c0392b', 'متوسط': '#d9991a', 'منخفض': '#1e8a3c'};
+  const GC = {'عالي': '#b3262e', 'متوسط': '#e0a030', 'منخفض': '#2f9e55'};
   const S = {seg: 'all', grade: '', sel: null, tab: 'home'};
   const $ = (id) => document.getElementById(id);
   const inSeg = (r) => S.seg === 'all' || r.seg === S.seg;
@@ -148,7 +148,7 @@
       ins.push(`عيار 18: ${f0(a18.over60_end_g)} ← ${f0(b18.over60_end_g)} جم متأخر · عيار 21: ${f0(a21.over60_end_g)} ← ${f0(b21.over60_end_g)} جم.`); }
     $('insights').replaceChildren(...ins.map((t) => el('li', null, t)));
     const ms = months();
-    bars($('ch-over'), ms, 'over60_g', (r) => r.m >= '2026' ? '#c0392b' : '#a7b1c2', (r) => [mshort(r.m), `متأخر ${f0(r.over60_g)} جم`, `من ${f0(r.recv_g)} جم (${f1(r.over_pct)}%)`, `${r.n_over} عميل`]);
+    bars($('ch-over'), ms, 'over60_g', (r) => r.m >= '2026' ? '#b3262e' : '#aeb3bc', (r) => [mshort(r.m), `متأخر ${f0(r.over60_g)} جم`, `من ${f0(r.recv_g)} جم (${f1(r.over_pct)}%)`, `${r.n_over} عميل`]);
     donut($('ch-grades'), [{l: 'كويس', v: n('منخفض'), c: GC['منخفض']}, {l: 'محتاج متابعة', v: n('متوسط'), c: GC['متوسط']}, {l: 'خطر', v: n('عالي'), c: GC['عالي']}]);
     const rl = real(); const ages = [['أقل من شهر', 'age_0_30', '#1e8a3c'], ['شهر لشهرين', 'age_31_60', '#a7b1c2'], ['شهرين لـ3', 'age_61_90', '#d9991a'], ['أكتر من 3 شهور', 'age_90p', '#c0392b']];
     hbars($('aging'), ages.map(([l, k, c]) => ({label: l, v: d3.sum(rl, (r) => r[k] || 0), color: c})), (v) => f0(v) + ' جم');
@@ -174,10 +174,10 @@
       const fm = (v) => v == null ? '—' : ((k.includes('pct') || k === 'avg_days') ? f1(v) : f0(v)) + u;
       tr.append(el('td', 'num', fm(a[k])), el('td', 'num', fm(b[k]))); const c = el('td', 'num'); const ar = arrow(a[k], b[k], goodUp === true, pts); if (goodUp === null) ar.style.color = '#0e192b'; c.append(ar); tr.append(c); return tr; }));
     const s18 = D.tm.filter((r) => r.seg === '18').map((r) => ({m: r.month, ...r})), s21 = D.tm.filter((r) => r.seg === '21').map((r) => ({m: r.month, ...r}));
-    const ser = []; if (S.seg !== '21') ser.push({name: 'عيار 18', color: '#d09f3c', rows: s18}); if (S.seg !== '18') ser.push({name: 'عيار 21', color: '#0e306b', rows: s21});
+    const ser = []; if (S.seg !== '21') ser.push({name: 'عيار 18', color: '#e0a030', rows: s18}); if (S.seg !== '18') ser.push({name: 'عيار 21', color: '#2b303a', rows: s21});
     lines($('ch-pct'), ser, 'over_pct', (v) => f1(v) + '%');
     const tc = D.tc.filter(inSeg);
-    hbars($('worse'), tc.filter((r) => r.d > 5).sort((p, q) => q.d - p.d).slice(0, 10).map((r) => ({label: r.name + ' (' + r.seg + ')', v: r.d, id: r.id})), (v) => '+' + f0(v) + ' جم', '#c0392b', (i) => openCust(i.id));
+    hbars($('worse'), tc.filter((r) => r.d > 5).sort((p, q) => q.d - p.d).slice(0, 10).map((r) => ({label: r.name + ' (' + r.seg + ')', v: r.d, id: r.id})), (v) => '+' + f0(v) + ' جم', '#b3262e', (i) => openCust(i.id));
     hbars($('better'), tc.filter((r) => r.d < -5).sort((p, q) => p.d - q.d).slice(0, 10).map((r) => ({label: r.name + ' (' + r.seg + ')', v: -r.d, id: r.id})), (v) => '−' + f0(v) + ' جم', '#1e8a3c', (i) => openCust(i.id));
     const ids = new Set(real().map((r) => r.id));
     const by = d3.rollup(D.mon.filter((r) => ids.has(r.id)), (v) => ({s: d3.sum(v, (r) => r.s), p: d3.sum(v, (r) => r.p)}), (r) => r.m);
@@ -209,7 +209,7 @@
       card('متأخر أكتر من شهرين', f0(r.over60_g), 'جم', r.over60_g > 5 ? 'bad' : 'good'),
       card('بيسحب في الشهر', f0(r.mon_sales_g), 'جم في المتوسط'));
     const ms = D.mon.filter((x) => x.id === r.id);
-    lines($('c-bal'), [{name: 'عليه', color: '#0e306b', rows: ms}], 'b', (v) => f0(v) + ' جم', true);
+    lines($('c-bal'), [{name: 'عليه', color: '#b3262e', rows: ms}], 'b', (v) => f0(v) + ' جم', true);
     pairBars($('c-flow'), ms, 's', 'p', ['خد', 'دفع']);
     const L = [];
     L.push(r.fifo_days > 55 ? `بيتأخر في الدفع: حوالي ${f0(r.fifo_days)} يوم للفاتورة.` : r.fifo_days > 40 ? `دفعه متوسط: حوالي ${f0(r.fifo_days)} يوم للفاتورة.` : `بيدفع بسرعة: حوالي ${f0(r.fifo_days)} يوم للفاتورة.`);
