@@ -185,6 +185,66 @@
     const ids = new Set(real().map((r) => r.id));
     const by = d3.rollup(D.mon.filter((r) => ids.has(r.id)), (v) => ({s: d3.sum(v, (r) => r.s), p: d3.sum(v, (r) => r.p)}), (r) => r.m);
     pairBars($('ch-flow'), Array.from(by, ([m, v]) => ({m, ...v})).sort((p, q) => p.m < q.m ? -1 : 1), 's', 'p', ['خدوا', 'دفعوا']);
+    yoyDeep();
+  }
+
+  /* ---- deeper 2025 vs 2026 ---- */
+  const MN = ['ينا','فبر','مار','أبر','ماي','يون','يول','أغس','سبت','أكت','نوف','ديس'];
+  function groupBars(box, rows, a, b, ca, cb, fmt, tipf) {
+    box.replaceChildren();
+    const W = box.clientWidth || 500, H = 240, m = {t: 12, r: 52, b: 26, l: 6};
+    const x = d3.scaleBand().domain(rows.map((r) => r.k)).range([W - m.r, m.l]).padding(0.18);
+    const x1 = d3.scaleBand().domain(['a', 'b']).range([x.bandwidth(), 0]).padding(0.08);
+    const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => Math.max(r[a], r[b])) || 1]).range([H - m.b, m.t]).nice();
+    const svg = d3.select(box).append('svg').attr('width', W).attr('height', H);
+    svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisRight(y).ticks(4).tickSize(W - m.l - m.r).tickFormat('')).call((g) => { g.select('.domain').remove(); g.selectAll('line').attr('stroke', '#e1e3e7'); });
+    svg.append('g').attr('transform', `translate(${W - m.r + 6},0)`).call(d3.axisRight(y).ticks(4).tickFormat(fmt)).call((g) => { g.select('.domain').remove(); g.selectAll('line').remove(); g.selectAll('text').attr('text-anchor', 'end').attr('dx', '2.4em').style('font-size', '11px').style('fill', '#5d6470'); });
+    const g = svg.append('g').selectAll('g').data(rows).join('g').attr('transform', (r) => `translate(${x(r.k)},0)`);
+    g.append('rect').attr('x', x1('a')).attr('width', x1.bandwidth()).attr('y', (r) => y(r[a])).attr('height', (r) => y(0) - y(r[a])).attr('fill', ca);
+    g.append('rect').attr('x', x1('b')).attr('width', x1.bandwidth()).attr('y', (r) => y(r[b])).attr('height', (r) => y(0) - y(r[b])).attr('fill', cb);
+    g.append('text').attr('x', x.bandwidth() / 2).attr('y', H - m.b + 16).attr('text-anchor', 'middle').style('font-size', '11px').style('fill', '#5d6470').text((r) => r.k);
+    const t = tipFor(box);
+    g.append('rect').attr('width', x.bandwidth()).attr('y', m.t).attr('height', H - m.t - m.b).attr('fill', 'transparent').on('mousemove', (ev, r) => showTip(box, t, ev, tipf(r))).on('mouseleave', () => { t.hidden = true; });
+  }
+  function yoyDeep() {
+    const Y5 = Y('2025'), Y6 = Y('2026'), yd = D.yd[S.seg];
+    const pct = (a, b) => a ? Math.round((b - a) / a * 100) : 0;
+    const sg = (v) => (v > 0 ? '+' : '') + v + '%';
+    const dy = yd.dyn, dd = yd.dist;
+    const sh = (arr) => { const t = d3.sum(arr) || 1; return arr.map((v) => v / t * 100); };
+    const d5 = sh(dd['2025']), d6 = sh(dd['2026']);
+    const q = yd.q;
+    const bestQ = q.reduce((p, c) => (pct(c.s25, c.s26) > pct(p.s25, p.s26) ? c : p)), worstQ = q.reduce((p, c) => (pct(c.s25, c.s26) < pct(p.s25, p.s26) ? c : p));
+    const T = [
+      `المسحوب ${pct(Y5.sales_g, Y6.sales_g) >= 0 ? 'زاد' : 'قل'} ${Math.abs(pct(Y5.sales_g, Y6.sales_g))}% (${f0(Y5.sales_g)} ← ${f0(Y6.sales_g)} جم)، والمدفوع ${pct(Y5.pay_g, Y6.pay_g) >= 0 ? 'زاد' : 'قل'} ${Math.abs(pct(Y5.pay_g, Y6.pay_g))}%. يعني ${pct(Y5.pay_g, Y6.pay_g) < pct(Y5.sales_g, Y6.sales_g) ? 'التحصيل ماشي أبطأ من البيع' : 'التحصيل ماشي مع البيع'}.`,
+      `أحسن ربع: ${bestQ.q} (${sg(pct(bestQ.s25, bestQ.s26))} في السحب) · أضعف ربع: ${worstQ.q} (${sg(pct(worstQ.s25, worstQ.s26))}).`,
+      `الدهب اللي اتدفع خلال 30 يوم: ${f1(d5[0])}% في 2025 و${f1(d6[0])}% في 2026. والفواتير اللي عدّت 90 يوم: ${f1(d5[3])}% ← ${f1(d6[3])}%.`,
+      `المتأخر آخر السنة ${f0(Y5.over60_end_g)} ← ${f0(Y6.over60_end_g)} جم، وده ${f1(Y5.over_pct_end)}% ← ${f1(Y6.over_pct_end)}% من المديونية.`,
+      `حركة العملاء: ${dy.new[0]} عميل جديد (${f0(dy.new[1])} جم)، و${dy.lost[0]} وقفوا سحب (${f0(-dy.lost[1])} جم)، و${dy.grew[0]} زاد سحبهم، و${dy.shrank[0]} قل سحبهم.`,
+      `التركّز: أكبر 10 عملاء بياخدوا ${f1(yd.conc.top26)}% من المسحوب (2025: ${f1(yd.conc.top25)}%)، وأكبر 5 عليهم ${f1(yd.conc.otop26)}% من المتأخرات.`,
+      `المتأخرات: ${yd.mig.n.stayed} عميل كانوا متأخرين آخر 2025 ولسه متأخرين (${f0(yd.mig.g.stayed)} جم)، و${yd.mig.n.newly} اتأخروا جديد (${f0(yd.mig.g.newly)} جم)، و${yd.mig.n.cleared} سددوا متأخراتهم.`
+    ];
+    $('yd-text').replaceChildren(...T.map((t) => el('li', null, t)));
+    $('yd-q').replaceChildren(...q.map((r) => { const tr = el('tr'); tr.append(el('td', null, r.q), el('td', 'num', f0(r.s25)), el('td', 'num', f0(r.s26)));
+      const c = el('td', 'num'); c.append(arrow(r.s25, r.s26, true)); tr.append(c);
+      tr.append(el('td', 'num', f0(r.p25)), el('td', 'num', f0(r.p26)), el('td', 'num', f0(r.o25)));
+      const o = el('td', 'num', f0(r.o26)); o.style.color = r.o26 > r.o25 ? '#b3262e' : '#1e8a3c'; tr.append(o); return tr; }));
+    const dist = $('yd-dist'); dist.replaceChildren();
+    const cols = ['#2f9e55', '#e0a030', '#d0602a', '#b3262e'], labs = ['خلال 30 يوم', '31–60', '61–90', 'أكتر من 90'];
+    [['2025', d5], ['2026', d6]].forEach(([y, arr]) => {
+      const row = el('div'); row.style.cssText = 'display:grid;grid-template-columns:48px 1fr;gap:10px;align-items:center;margin:10px 0';
+      row.append(el('b', null, y)); const bar = el('div'); bar.style.cssText = 'display:flex;height:34px;border-radius:6px;overflow:hidden;direction:rtl';
+      arr.forEach((v, i) => { const s = el('div', null, v >= 6 ? f0(v) + '%' : ''); s.style.cssText = `width:${v}%;background:${cols[i]};color:#fff;font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:center`; s.title = labs[i] + ': ' + f1(v) + '%'; bar.append(s); });
+      row.append(bar); dist.append(row); });
+    const lg = el('div', 'legend'); labs.forEach((l, i) => { const s = el('span', null, l); s.style.setProperty('--sw', cols[i]); lg.append(s); }); dist.append(lg);
+    const rows = yd.moy.map((r) => ({...r, k: MN[r.m - 1]}));
+    groupBars($('yd-sales'), rows, 's25', 's26', '#aeb3bc', '#2b303a', f0, (r) => [r.k, `2025: ${f0(r.s25)} جم`, `2026: ${f0(r.s26)} جم`, r.s25 ? `التغيير ${sg(pct(r.s25, r.s26))}` : '']);
+    groupBars($('yd-over'), rows, 'op25', 'op26', '#aeb3bc', '#b3262e', (v) => v + '%', (r) => [r.k, `2025: ${f1(r.op25)}% (${f0(r.o25)} جم)`, `2026: ${f1(r.op26)}% (${f0(r.o26)} جم)`]);
+    const card = (l, n, g, cls, ico) => { const k = el('div', 'kpi'); const b = el('div'); b.append(el('div', 'l', l)); const v = el('div', 'v' + (cls ? ' ' + cls : ''), String(n)); b.append(v, el('div', 's', (g >= 0 ? '+' : '−') + f0(Math.abs(g)) + ' جم سحب')); k.append(b); return k; };
+    $('yd-dyn').replaceChildren(card('عملاء جداد في 2026', dy.new[0], dy.new[1], 'good'), card('وقفوا سحب في 2026', dy.lost[0], dy.lost[1], 'bad'), card('زاد سحبهم', dy.grew[0], dy.grew[1], 'good'), card('قل سحبهم', dy.shrank[0], dy.shrank[1], 'warn'));
+    const nm = (id) => { const c = D.cust.find((x) => x.id === id); return c ? c.name + ' (' + c.seg + ')' : id; };
+    hbars($('yd-up'), yd.movers.up.filter((r) => r.s26 > r.s25).map((r) => ({label: nm(r.id), v: r.s26 - r.s25, id: r.id})), (v) => '+' + f0(v) + ' جم', '#2f9e55', (i) => openCust(i.id));
+    hbars($('yd-down'), yd.movers.down.filter((r) => r.s26 < r.s25).map((r) => ({label: nm(r.id), v: r.s25 - r.s26, id: r.id})), (v) => '−' + f0(v) + ' جم', '#b3262e', (i) => openCust(i.id));
   }
   function clients() {
     const rl = real();
