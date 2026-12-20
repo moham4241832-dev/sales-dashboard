@@ -112,6 +112,54 @@
     box.append(lg);
   }
 
+
+  /* ---- visual helpers ---- */
+  function gauge(box, value, max, zones, big, label, sub) {
+    box.replaceChildren();
+    const W = Math.min(box.clientWidth || 300, 320), H = W * 0.62, R = W * 0.42, cx = W / 2, cy = H * 0.86;
+    const svg = d3.select(box).append('svg').attr('width', W).attr('height', H).style('direction', 'ltr');
+    const ang = d3.scaleLinear().domain([0, max]).range([-Math.PI / 2, Math.PI / 2]).clamp(true);
+    const arc = d3.arc().innerRadius(R * 0.72).outerRadius(R);
+    zones.forEach(([a0, a1, c]) => svg.append('path').attr('transform', `translate(${cx},${cy})`).attr('d', arc({startAngle: ang(a0), endAngle: ang(a1)})).attr('fill', c).attr('opacity', 0.9));
+    const a = ang(value), len = R * 0.92;
+    svg.append('line').attr('x1', cx).attr('y1', cy).attr('x2', cx + len * Math.sin(a)).attr('y2', cy - len * Math.cos(a)).attr('stroke', '#15181e').attr('stroke-width', 4).attr('stroke-linecap', 'round');
+    svg.append('circle').attr('cx', cx).attr('cy', cy).attr('r', 8).attr('fill', '#15181e');
+    const t = el('div'); t.style.cssText = 'text-align:center;margin-top:-6px';
+    const bb = el('div', null, big); bb.style.cssText = 'font-size:34px;font-weight:800;line-height:1.1;color:' + (zones.find(([z0, z1]) => value >= z0 && value <= z1) || zones[zones.length - 1])[2];
+    t.append(bb, el('div', null, label)); if (sub) { const s = el('div', null, sub); s.style.cssText = 'font-size:12.5px;color:#5d6470'; t.append(s); }
+    t.lastChild.style && (t.children[1].style.cssText = 'font-weight:700;font-size:15px');
+    box.append(t);
+  }
+  const dpill = (a, b, goodUp, pts) => { const d = b - a; const good = goodUp == null ? null : (d > 0) === goodUp; const s = el('span', 'dp', (d > 0 ? '▲ ' : d < 0 ? '▼ ' : '') + (pts ? f1(Math.abs(d)) + ' نقطة' : (a ? Math.abs(Math.round(d / Math.abs(a) * 100)) + '%' : '—')));
+    s.style.background = d === 0 || good == null ? '#5d6470' : good ? '#2f9e55' : '#b3262e'; return s; };
+  function tile(label, v26, unit, v25txt, pill, color) {
+    const t = el('div', 'tile'); t.style.setProperty('--tc', color || '#2b303a');
+    t.append(el('div', 'tl', label)); const v = el('div', 'tv', v26); if (unit) { v.append(' '); v.append(el('small', null, unit)); } t.append(v);
+    const f = el('div', 'tf'); f.append(el('span', null, v25txt)); if (pill) f.append(pill); t.append(f); return t;
+  }
+  function riskMap(box, rows) {
+    box.replaceChildren();
+    const W = box.clientWidth || 900, H = 420, m = {t: 16, r: 60, b: 34, l: 16};
+    const xmax = Math.min(120, d3.max(rows, (r) => r.fifo_days) || 60);
+    const x = d3.scaleLinear().domain([0, xmax]).range([m.l, W - m.r]).clamp(true);
+    const y = d3.scaleSqrt().domain([0, d3.max(rows, (r) => Math.max(0, r.bal_g)) || 1]).range([H - m.b, m.t]).nice();
+    const rr = d3.scaleSqrt().domain([0, d3.max(rows, (r) => r.mon_sales_g) || 1]).range([4, 26]);
+    const svg = d3.select(box).append('svg').attr('width', W).attr('height', H);
+    svg.append('rect').attr('x', x(30)).attr('y', m.t).attr('width', W - m.r - x(30)).attr('height', H - m.t - m.b).attr('fill', '#b3262e').attr('opacity', 0.05);
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(6).tickFormat((d) => d + ' يوم')).call((g) => { g.selectAll('text').style('font-size', '11px').style('fill', '#5d6470'); g.select('.domain').attr('stroke', '#aeb3bc'); });
+    svg.append('g').attr('transform', `translate(${W - m.r + 4},0)`).call(d3.axisRight(y).ticks(5).tickFormat((d) => f0(d))).call((g) => { g.select('.domain').remove(); g.selectAll('text').style('font-size', '11px').style('fill', '#5d6470'); });
+    svg.append('line').attr('x1', x(30)).attr('x2', x(30)).attr('y1', m.t).attr('y2', H - m.b).attr('stroke', '#b3262e').attr('stroke-dasharray', '5 4').attr('stroke-width', 1.5);
+    svg.append('text').attr('x', x(30) + 6).attr('y', m.t + 14).style('font-size', '12px').style('fill', '#b3262e').style('font-weight', '700').text('حد الـ 30 يوم');
+    const t = tipFor(box);
+    svg.append('g').selectAll('circle').data(rows.slice().sort((p, q) => q.mon_sales_g - p.mon_sales_g)).join('circle')
+      .attr('cx', (r) => x(r.fifo_days)).attr('cy', (r) => y(Math.max(0, r.bal_g))).attr('r', (r) => rr(r.mon_sales_g))
+      .attr('fill', (r) => GC[r.grade]).attr('fill-opacity', 0.55).attr('stroke', (r) => GC[r.grade]).attr('stroke-width', 1.5).style('cursor', 'pointer')
+      .on('mousemove', (ev, r) => showTip(box, t, ev, [`${r.name} (${r.seg})`, `الحالة: ${GL[r.grade]}`, `عليه ${f0(r.bal_g)} جم · بيدفع بعد ${f0(r.fifo_days)} يوم`, `بيسحب ${f0(r.mon_sales_g)} جم في الشهر`]))
+      .on('mouseleave', () => { t.hidden = true; }).on('click', (ev, r) => openCust(r.id));
+    const top = rows.filter((r) => r.grade === 'عالي').sort((p, q) => q.bal_g - p.bal_g).slice(0, 6);
+    svg.append('g').selectAll('text').data(top).join('text').attr('x', (r) => x(r.fifo_days)).attr('y', (r) => y(Math.max(0, r.bal_g)) - rr(r.mon_sales_g) - 4).attr('text-anchor', 'middle')
+      .style('font-size', '11.5px').style('font-weight', '700').style('fill', '#15181e').style('paint-order', 'stroke').style('stroke', '#fff').style('stroke-width', '3px').text((r) => r.name.split(' (')[0]);
+  }
   /* ---- data helpers ---- */
   const custs = () => D.cust.filter(inSeg);
   const scored = () => custs().filter((r) => r.score != null);
@@ -136,7 +184,9 @@
     const sc = scored(); const n = (g) => sc.filter((r) => r.grade === g).length;
     const pct = b.over_pct_end, rising = b.over60_end_g > a.over60_end_g;
     const v = pct >= 30 ? ['خطر', '#b3262e'] : (pct >= 10 || rising) ? ['محتاج متابعة', '#d9991a'] : ['كويس', '#1e8a3c'];
-    $('verdict').textContent = v[0]; $('verdict').style.color = v[1];
+    gauge($('g-branch'), pct, 50, [[0, 10, '#2f9e55'], [10, 30, '#e0a030'], [30, 50, '#b3262e']], f1(pct) + '%', 'من المديونية عدّت الـ 30 يوم', `التقييم: ${v[0]} · آخر 2025: ${f1(a.over_pct_end)}%`);
+    const chip = (val, lab, col) => { const c = el('div', 'chip'); const bb = el('b', null, val); bb.style.color = col; c.append(bb, el('span', null, lab)); return c; };
+    $('chips').replaceChildren(chip(f1(b.ontime_pct) + '%', 'بيتدفع في الميعاد', b.ontime_pct < 50 ? '#b3262e' : '#2f9e55'), chip(f0(b.avg_days) + ' يوم', 'بدل 30 يوم', b.avg_days > 30 ? '#b3262e' : '#2f9e55'), chip((b.over60_end_g > a.over60_end_g ? '+' : '') + Math.round((b.over60_end_g - a.over60_end_g) / a.over60_end_g * 100) + '%', 'المتأخر من آخر 2025', b.over60_end_g > a.over60_end_g ? '#b3262e' : '#2f9e55'));
     const ins = [
       `الدهب المتأخر أكتر من 30 يوم ${rising ? 'زاد' : 'قل'} من ${f0(a.over60_end_g)} لـ ${f0(b.over60_end_g)} جم.`,
       `نسبة المتأخر من المديونية ${f1(a.over_pct_end)}% ← ${f1(b.over_pct_end)}%.`,
@@ -160,14 +210,15 @@
       tr.addEventListener('click', () => openCust(r.id)); return tr; }));
     const hi = sc.filter((r) => r.grade === 'عالي');
     const big = real().slice().sort((p, q) => q.bal_g - p.bal_g)[0];
+    const md = sc.filter((r) => r.grade === 'متوسط'); const o90 = real().filter((r) => r.age_90p > 5);
     const act = [
-      `عملاء «خطر» (${hi.length} عميل) يتعاملوا كاش لحد ما يقفلوا كل اللي عدّى الـ 30 يوم.`,
-      big ? `أكبر رصيد عند ${big.name} (${f0(big.bal_g)} جم): جدول سداد أسبوعي.` : null,
-      `أي فاتورة تعدّي 30 يوم توقف السحب الجديد للعميل لحد ما تتدفع.`,
-      `متابعة أسبوعية لعملاء «محتاج متابعة» والالتزام بالحد المقترح لكل عميل.`,
-      `أي رصيد عدّى عليه أكتر من 3 شهور يتحول للتحصيل القانوني أو التسوية.`
+      [hi.length, 'عميل', `عملاء «خطر» يتعاملوا كاش لحد ما يقفلوا اللي عدّى الـ 30 يوم (عليهم ${f0(d3.sum(hi, (r) => r.over60_g))} جم متأخر).`, '#b3262e'],
+      big ? [f0(big.bal_g), 'جم', `أكبر رصيد عند ${big.name}: جدول سداد أسبوعي.`, '#d0602a'] : null,
+      [o90.length, 'عميل', `عليهم دهب عدّى 3 شهور (${f0(d3.sum(o90, (r) => r.age_90p))} جم): تحصيل قانوني أو تسوية.`, '#b3262e'],
+      [md.length, 'عميل', 'محتاجين متابعة: تحصيل أسبوعي والالتزام بالحد المقترح.', '#e0a030'],
+      ['30', 'يوم', 'أي فاتورة تعدّي 30 يوم توقف السحب الجديد لحد ما تتدفع.', '#2b303a']
     ].filter(Boolean);
-    $('actions').replaceChildren(...act.map((t) => el('li', null, t)), el('li', 'x', 'الخطوات دي اقتراحات حسب الأرقام، والقرار للإدارة.'));
+    $('actions').replaceChildren(...act.map(([n, u, t, c]) => { const d = el('div', 'act'); d.style.setProperty('--ac', c); const nn = el('div', 'n', String(n)); nn.append(el('small', null, u)); d.append(nn, el('div', 't', t)); return d; }));
   }
   function yoy() {
     const a = Y('2025'), b = Y('2026');
@@ -225,6 +276,23 @@
       `المتأخرات: ${yd.mig.n.stayed} عميل كانوا متأخرين آخر 2025 ولسه متأخرين (${f0(yd.mig.g.stayed)} جم)، و${yd.mig.n.newly} اتأخروا جديد (${f0(yd.mig.g.newly)} جم)، و${yd.mig.n.cleared} سددوا متأخراتهم.`
     ];
     $('yd-text').replaceChildren(...T.map((t) => el('li', null, t)));
+    const tl = $('yd-tiles'); tl.replaceChildren(
+      tile('المسحوب', f0(Y6.sales_g), 'جم', '2025: ' + f0(Y5.sales_g), dpill(Y5.sales_g, Y6.sales_g, true), '#2b303a'),
+      tile('المدفوع', f0(Y6.pay_g), 'جم', '2025: ' + f0(Y5.pay_g), dpill(Y5.pay_g, Y6.pay_g, true), '#2f9e55'),
+      tile('متأخر آخر السنة', f0(Y6.over60_end_g), 'جم', '2025: ' + f0(Y5.over60_end_g), dpill(Y5.over60_end_g, Y6.over60_end_g, false), '#b3262e'),
+      tile('نسبة المتأخر', f1(Y6.over_pct_end) + '%', '', '2025: ' + f1(Y5.over_pct_end) + '%', dpill(Y5.over_pct_end, Y6.over_pct_end, false, true), '#b3262e'),
+      tile('اتدفع خلال 30 يوم', f1(Y6.ontime_pct) + '%', '', '2025: ' + f1(Y5.ontime_pct) + '%', dpill(Y5.ontime_pct, Y6.ontime_pct, true, true), '#2f9e55'),
+      tile('بيدفعوا الفاتورة بعد', f0(Y6.avg_days), 'يوم', '2025: ' + f0(Y5.avg_days) + ' يوم', dpill(Y5.avg_days, Y6.avg_days, false), '#e0a030'),
+      tile('عملاء عليهم متأخرات', Y6.n_over_end, 'عميل', '2025: ' + Y5.n_over_end, dpill(Y5.n_over_end, Y6.n_over_end, false), '#d0602a'),
+      tile('عملاء جداد / وقفوا', dy.new[0] + ' / ' + dy.lost[0], 'عميل', `+${f0(dy.new[1])} / −${f0(-dy.lost[1])} جم`, null, '#2b303a'));
+    const qrows = q.map((r) => ({k: r.q.replace('الربع ', 'ر'), ...r}));
+    groupBars($('yd-qchart'), qrows, 's25', 's26', '#aeb3bc', '#2b303a', f0, (r) => [r.q, `سحب 2025: ${f0(r.s25)} جم`, `سحب 2026: ${f0(r.s26)} جم (${sg(pct(r.s25, r.s26))})`, `دفع: ${f0(r.p25)} ← ${f0(r.p26)} جم`, `متأخر آخر الربع: ${f0(r.o25)} ← ${f0(r.o26)} جم`]);
+    (function () { const box = $('yd-qchart'); const svg = d3.select(box).select('svg'); if (svg.empty()) return; const W = +svg.attr('width'), H = +svg.attr('height'), m = {t: 12, r: 52, b: 26, l: 6};
+      const x = d3.scaleBand().domain(qrows.map((r) => r.k)).range([W - m.r, m.l]).padding(0.18); const y2 = d3.scaleLinear().domain([0, d3.max(qrows, (r) => Math.max(r.o25, r.o26)) * 1.2]).range([H - m.b, m.t]);
+      const ln = d3.line().x((r) => x(r.k) + x.bandwidth() / 2).y((r) => y2(r.o26));
+      svg.append('path').datum(qrows).attr('d', ln).attr('fill', 'none').attr('stroke', '#b3262e').attr('stroke-width', 3);
+      svg.append('g').selectAll('circle').data(qrows).join('circle').attr('cx', (r) => x(r.k) + x.bandwidth() / 2).attr('cy', (r) => y2(r.o26)).attr('r', 5).attr('fill', '#b3262e');
+      svg.append('g').selectAll('text').data(qrows).join('text').attr('x', (r) => x(r.k) + x.bandwidth() / 2).attr('y', (r) => y2(r.o26) - 10).attr('text-anchor', 'middle').style('font-size', '11.5px').style('font-weight', '700').style('fill', '#b3262e').style('paint-order', 'stroke').style('stroke', '#fff').style('stroke-width', '3px').text((r) => f0(r.o26)); })();
     $('yd-q').replaceChildren(...q.map((r) => { const tr = el('tr'); tr.append(el('td', null, r.q), el('td', 'num', f0(r.s25)), el('td', 'num', f0(r.s26)));
       const c = el('td', 'num'); c.append(arrow(r.s25, r.s26, true)); tr.append(c);
       tr.append(el('td', 'num', f0(r.p25)), el('td', 'num', f0(r.p26)), el('td', 'num', f0(r.o25)));
@@ -248,6 +316,7 @@
   }
   function clients() {
     const rl = real();
+    riskMap($('riskmap'), scored().filter((r) => r.fifo_days != null && r.activity === 'نشط'));
     hbars($('top-bal'), rl.slice().sort((p, q) => q.bal_g - p.bal_g).slice(0, 10).map((r) => ({label: r.name + ' (' + r.seg + ')', v: r.bal_g, color: GC[r.grade] || '#a7b1c2', id: r.id})), (v) => f0(v) + ' جم', null, (i) => openCust(i.id));
     hbars($('slow'), scored().filter((r) => r.activity === 'نشط').sort((p, q) => q.fifo_days - p.fifo_days).slice(0, 10).map((r) => ({label: r.name + ' (' + r.seg + ')', v: r.fifo_days, color: GC[r.grade], id: r.id})), (v) => f0(v) + ' يوم', null, (i) => openCust(i.id));
     const rows = custs().filter((r) => !S.grade || r.grade === S.grade).sort((p, q) => (q.score ?? -1) - (p.score ?? -1));
@@ -275,6 +344,9 @@
       card('متأخر أكتر من 30 يوم', f0(r.over60_g), 'جم', r.over60_g > 5 ? 'bad' : 'good'),
       card('بيسحب في الشهر', f0(r.mon_sales_g), 'جم في المتوسط'),
       card('المرتجعات', r.rp == null ? '—' : f1(r.rp) + '%', `رجّع ${f0(r.rr)} من ${f0(r.rs)} جم`, r.rp > 10 ? 'bad' : r.rp > 5 ? 'warn' : 'good'));
+    gauge($('g-cust'), r.score, 100, [[0, 30, '#2f9e55'], [30, 50, '#e0a030'], [50, 100, '#b3262e']], String(r.score), GL[r.grade], 'من 100 · كل ما تقل كل ما أحسن');
+    gauge($('g-ontime'), r.ontime_pct || 0, 100, [[0, 40, '#b3262e'], [40, 70, '#e0a030'], [70, 100, '#2f9e55']], r.ontime_pct == null ? '—' : f1(r.ontime_pct) + '%', 'من الدهب اتدفع خلال 30 يوم', 'بيدفع الفاتورة بعد ' + f0(r.fifo_days) + ' يوم في المتوسط');
+    hbars($('c-aging'), [['أقل من شهر', 'age_0_30', '#2f9e55'], ['شهر لشهرين', 'age_31_60', '#e0a030'], ['شهرين لـ3', 'age_61_90', '#d0602a'], ['أكتر من 3 شهور', 'age_90p', '#b3262e']].map(([l, k, c]) => ({label: l, v: Math.max(0, r[k] || 0), color: c})), (v) => f0(v) + ' جم');
     const ms = D.mon.filter((x) => x.id === r.id);
     lines($('c-bal'), [{name: 'عليه', color: '#b3262e', rows: ms}], 'b', (v) => f0(v) + ' جم', true);
     pairBars($('c-flow'), ms, 's', 'p', ['خد', 'دفع']);
