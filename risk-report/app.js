@@ -390,8 +390,9 @@
 
   /* ---- tabs & controls ---- */
   const R = {home, yoy, clients, one, ret: retPage};
+  const track = (o) => { try { (window.dataLayer = window.dataLayer || []).push(o); } catch (x) {} };
   function showTab(t) {
-    S.tab = t;
+    S.tab = t; track({event: 'risk_tab_view', risk_tab: t});
     document.querySelectorAll('.sd .tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
     document.querySelectorAll('.sd .page').forEach((p) => { p.hidden = p.id !== t; });
     R[t](); window.scrollTo({top: 0, behavior: 'smooth'});
@@ -418,6 +419,7 @@
     D.cust.forEach((c) => { if (map[c.id]) c.name = map[c.id]; });
     D.tc.forEach((c) => { if (map[c.id]) c.name = map[c.id]; });
     try { localStorage.setItem('rm-pw', pw); } catch (x) {}
+    track({event: 'risk_names_unlocked'});
     const hide = (id, v) => { const x = $(id); if (x) x.hidden = v; }; hide('unlock-form', true); hide('unlock-btn', true); hide('lock-btn', false);
     const n = $('names-note'); if (n) n.textContent = 'الأسماء ظاهرة';
     R[S.tab]();
