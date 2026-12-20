@@ -271,5 +271,25 @@
   document.querySelectorAll('#gsel button').forEach((b) => b.addEventListener('click', () => { S.grade = b.dataset.g; document.querySelectorAll('#gsel button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); clients(); }));
   $('print-page').addEventListener('click', () => window.print());
   let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => R[S.tab](), 200); });
+
+  /* ---- names unlock (AES-GCM, key from passphrase) ---- */
+  const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  async function unlock(pw) {
+    const e = D.enc, enc = new TextEncoder();
+    const base = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({name: 'PBKDF2', salt: b64(e.salt), iterations: e.iter, hash: 'SHA-256'}, base, {name: 'AES-GCM', length: 256}, false, ['decrypt']);
+    const plain = await crypto.subtle.decrypt({name: 'AES-GCM', iv: b64(e.iv)}, key, b64(e.ct));
+    const map = JSON.parse(new TextDecoder().decode(plain));
+    D.cust.forEach((c) => { if (map[c.id]) c.name = map[c.id]; });
+    D.tc.forEach((c) => { if (map[c.id]) c.name = map[c.id]; });
+    try { sessionStorage.setItem('rm-pw', pw); } catch (x) {}
+    $('unlock-form').hidden = true; $('unlock-btn').hidden = true;
+    const n = $('names-note'); if (n) n.textContent = 'الأسماء ظاهرة';
+    R[S.tab]();
+  }
+  $('unlock-btn').addEventListener('click', () => { $('unlock-btn').hidden = true; $('unlock-form').hidden = false; $('unlock-pw').focus(); });
+  $('unlock-form').addEventListener('submit', (ev) => { ev.preventDefault(); $('unlock-msg').textContent = '...';
+    unlock($('unlock-pw').value.trim()).catch(() => { $('unlock-msg').textContent = 'كلمة السر غلط'; }); });
   showTab('home');
+  try { const p = sessionStorage.getItem('rm-pw'); if (p) unlock(p).catch(() => {}); } catch (x) {}
 })();
