@@ -578,6 +578,36 @@ body{background:#d7dde8 !important}
 .sd .grlg{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;font-size:13px;color:var(--muted);margin-top:6px}.sd .grlg .sw{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle}.sd .grlg b{font-size:14px}
 .sd .grnums .up{color:#1e8a3c}.sd .grnums .down{color:#c0392b}
 @media print{.sd #growth .grk{break-inside:avoid}}
+.sd .yrgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:18px}
+.sd .yrk{border:1px solid var(--line);border-radius:16px;padding:16px 18px;background:#fafcfe;min-width:0;border-top:5px solid var(--kc)}
+.sd .yrk h3{margin:0 0 12px;font-size:19px;display:flex;align-items:center;gap:8px;color:var(--kc)}
+.sd .yrtop{display:grid;grid-template-columns:1fr 1fr 1.1fr;gap:10px;margin-bottom:8px}
+.sd .yrtop>div{border-radius:12px;padding:10px 12px;background:#ecf0f7;min-width:0}
+.sd .yrtop>div.b{background:var(--kc);color:#fff}
+.sd .yrtop>div.b span{color:rgba(255,255,255,.85)}
+.sd .yrtop span{display:block;font-size:13px;color:var(--muted)}
+.sd .yrtop b{display:block;font-size:26px;line-height:1.25;font-variant-numeric:tabular-nums}
+.sd .yrtop small{display:block;font-size:12px;opacity:.85}
+.sd .yrtop .up{color:#1e8a3c}.sd .yrtop .down{color:#c0392b}
+.sd .yrfair{font-size:13.5px;color:var(--ink);background:#fff7e6;border:1px solid #f0dcb0;border-radius:10px;padding:7px 10px;margin:0 0 12px}
+.sd .yrfair b{font-variant-numeric:tabular-nums}
+.sd .yrlg{display:flex;gap:16px;font-size:13px;color:var(--muted);margin:0 0 6px}
+.sd .yrlg i{display:inline-block;width:14px;height:8px;border-radius:2px;margin-inline-end:5px;vertical-align:middle}
+.sd .yrrow{display:grid;grid-template-columns:62px minmax(0,1fr) 128px 64px;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed #dfe4ee}
+.sd .yrrow:last-child{border-bottom:0}
+.sd .yrrow .m{font-weight:700;font-size:14px}
+.sd .yrbars{display:flex;flex-direction:column;gap:3px}
+.sd .yrbars i{display:block;height:9px;border-radius:5px;transform-origin:right;animation:yrg .9s cubic-bezier(.2,.8,.2,1) both}
+.sd .yrbars i.a{background:#b9c3d4}.sd .yrbars i.b{background:var(--kc)}
+@keyframes yrg{from{transform:scaleX(0)}}
+.sd .yrrow .v{font-size:12.5px;line-height:1.35;font-variant-numeric:tabular-nums;text-align:left;direction:ltr}
+.sd .yrrow .v s{text-decoration:none;color:var(--muted)}
+.sd .yrrow .v b{color:var(--kc)}
+.sd .yrrow .c{font-size:12.5px;font-weight:800;border-radius:20px;padding:3px 0;text-align:center;direction:ltr}
+.sd .yrrow .c.up{background:#e3f3e7;color:#1e8a3c}.sd .yrrow .c.down{background:#fbe6e4;color:#c0392b}.sd .yrrow .c.na{background:#eef1f6;color:var(--muted);direction:rtl;font-weight:600}
+.sd .yrrow.part .m::after{content:'*'}
+@media (max-width:560px){.sd .yrgrid{grid-template-columns:1fr}.sd .yrk{padding:12px 10px}.sd .yrtop{gap:6px}.sd .yrtop>div{padding:8px}.sd .yrtop b{font-size:18px}.sd .yrtop span{font-size:11.5px}.sd .yrrow{grid-template-columns:48px minmax(0,1fr) 104px 50px;gap:6px}.sd .yrrow .v{font-size:11.5px}.sd .yrrow .c{font-size:11.5px}}
+@media print{.sd #yrsum .yrk{break-inside:avoid}.sd #yrsum .yrgrid{grid-template-columns:1fr 1fr}.sd .yrbars i{animation:none}}
 #printhead{display:none}
 .sd .ttl h2{font-size:clamp(20px,1.8vw,30px);white-space:nowrap}.sd .ttl{min-width:0}
 @page{size:A4 landscape;margin:8mm}
@@ -777,6 +807,16 @@ body{background:#d7dde8 !important}
             <div class="hs" data-draw="hero-21"></div>
             <div class="hring" data-draw="hero-ring" data-source="period"></div>
             <div class="hs" data-draw="hero-18"></div>
+          </div>
+        </section>
+        <section class="panel" id="yrsum">
+          <h2 class="ph">تقرير مختصر: مبيعات السنة اللي فاتت والسنة دي <span data-draw="yr-sub" style="font-weight:600;font-size:.8em;opacity:.8"></span></h2>
+          <div class="pb">
+            <div class="yrgrid">
+              <div class="yrk" style="--kc:var(--g21)"><h3>عيار 21</h3><div data-draw="yr-21"></div></div>
+              <div class="yrk" style="--kc:#b07d1a"><h3>عيار 18</h3><div data-draw="yr-18"></div></div>
+            </div>
+            <p class="note">من شيت "مبيعات 2025 و2026" · بالجرام · كل عيار لوحده ومفيش جمع بين 21 و18 · الشريط الرمادي = السنة اللي فاتت، والملون = السنة دي · (*) الشهر الحالي لسه مخلصش، فمقارنة "نفس الفترة" بتستبعده.</p>
           </div>
         </section>
         <section class="panel" id="growth">
@@ -1710,6 +1750,65 @@ SD.brMonth = () => {
   el.textContent = m ? SD.mlabel(m) + (m === cur ? (id === 'br-mon3' ? ' لحد آخر تحديث' : (id === 'br-mon4' ? '' : ' (الشهر الحالي)')) : (id === 'br-mon4' ? '' : ' (جدول الأهداف لسه ماتحدثش للشهر الجديد)')) : 'الشهر الحالي';
 }));
 
+// ---------- short report: last year vs this year (per karat) ----------
+(function () {
+  const sg = (v) => (v >= 0 ? '+' : '−');
+  const pc = (v) => (v == null || !isFinite(v) ? '—' : sg(v) + Math.round(Math.abs(v) * 100) + '%');
+  const rows = () => SD.rows('yoy').filter((r) => r.month !== 'total');
+  const partial = () => {
+    const ds = SD.rows('daily_sales'); if (!ds.length) return null;
+    const last = ds.reduce((a, b) => (b.date > a.date ? b : a)).date;
+    const [y, m, d] = last.split('-').map(Number); const dim = new Date(y, m, 0).getDate();
+    return d < dim ? { m: String(m).padStart(2, '0'), d: d, y: y } : null;
+  };
+  dash.draw('yr-sub', (el) => { const y = SD.rows('yoy')[0]; const p = partial(); el.textContent = y ? '— ' + y.ya + ' مقابل ' + y.yb + (p ? ' (لحد ' + p.d + ' ' + SD.AR[+p.m - 1] + ')' : '') : ''; });
+  const draw = (k) => (el) => {
+    const A = (r) => (r['s' + k + '_a'] == null ? null : +r['s' + k + '_a']), B = (r) => (r['s' + k + '_b'] == null ? null : +r['s' + k + '_b']);
+    const all = rows(); if (!all.length) { el.textContent = 'مفيش بيانات'; return; }
+    const y = SD.rows('yoy')[0], p = partial();
+    const isPart = (r) => p && r.month === p.m && +y.yb === p.y;
+    const ta = d3.sum(all, (r) => A(r) || 0), tb = d3.sum(all, (r) => B(r) || 0);
+    const full = all.filter((r) => A(r) != null && B(r) != null && !isPart(r));
+    const fa = d3.sum(full, A), fb = d3.sum(full, B), fg = fa ? (fb - fa) / fa : null;
+    const box = document.createElement('div');
+    const top = document.createElement('div'); top.className = 'yrtop';
+    const tile = (cls, l, v, sub, vcls) => { const d = document.createElement('div'); if (cls) d.className = cls; const s = document.createElement('span'); s.textContent = l; const b = document.createElement('b'); b.textContent = v; b.dir = 'ltr'; b.style.textAlign = 'right'; if (vcls) b.className = vcls; d.append(s, b); if (sub) { const sm = document.createElement('small'); sm.textContent = sub; d.append(sm); } top.append(d); };
+    tile('', 'سنة ' + y.ya + ' كلها', SD.f0(ta), 'جرام');
+    tile('b', 'سنة ' + y.yb + (p ? ' لحد دلوقتي' : ''), SD.f0(tb), 'جرام');
+    const dg = tb - ta, gg = ta ? dg / ta : null;
+    tile('', 'الفرق', pc(gg), '\u2066' + sg(dg) + SD.f0(Math.abs(dg)) + '\u2069 جم', dg >= 0 ? 'up' : 'down');
+    box.append(top);
+    if (full.length && p) {
+      const f = document.createElement('p'); f.className = 'yrfair';
+      f.append(document.createTextNode('نفس الفترة (' + full[0].label.trim() + ' – ' + full[full.length - 1].label.trim() + '): ' + SD.f0(fa) + ' ← ' + SD.f0(fb) + ' جم · '));
+      const b = document.createElement('b'); b.dir = 'ltr'; b.textContent = pc(fg); b.style.color = fg >= 0 ? '#1e8a3c' : '#c0392b'; f.append(b);
+      f.append(document.createTextNode(fg >= 0 ? ' زيادة' : ' نقص'));
+      box.append(f);
+    }
+    const lg = document.createElement('div'); lg.className = 'yrlg';
+    lg.innerHTML = '<span><i style="background:#b9c3d4"></i>' + y.ya + '</span><span><i style="background:var(--kc)"></i>' + y.yb + '</span>';
+    box.append(lg);
+    const mx = d3.max(all, (r) => Math.max(A(r) || 0, B(r) || 0)) || 1;
+    all.forEach((r, i) => {
+      const a = A(r), b = B(r), pt = isPart(r);
+      const row = document.createElement('div'); row.className = 'yrrow' + (pt ? ' part' : '');
+      const m = document.createElement('span'); m.className = 'm'; m.textContent = r.label.trim();
+      const bars = document.createElement('div'); bars.className = 'yrbars';
+      [['a', a], ['b', b]].forEach(([c, v]) => { const ii = document.createElement('i'); ii.className = c; ii.style.width = Math.max(0, (v || 0) / mx * 100) + '%'; ii.style.animationDelay = (i * 0.05) + 's'; ii.title = (c === 'a' ? y.ya : y.yb) + ' ' + r.label.trim() + ': ' + (v == null ? '—' : SD.f0(v)) + ' جم'; bars.append(ii); });
+      const v = document.createElement('div'); v.className = 'v';
+      const s1 = document.createElement('s'); s1.textContent = a == null ? '—' : SD.f0(a);
+      const s2 = document.createElement('b'); s2.textContent = b == null ? '—' : SD.f0(b);
+      v.append(s1, document.createTextNode(' → '), s2);
+      const c = document.createElement('span');
+      if (pt) { c.className = 'c na'; c.textContent = 'لحد ' + p.d; }
+      else if (a && b != null) { const g = (b - a) / a; c.className = 'c ' + (g >= 0 ? 'up' : 'down'); c.textContent = pc(g); }
+      else { c.className = 'c na'; c.textContent = '—'; }
+      row.append(m, bars, v, c); box.append(row);
+    });
+    el.replaceChildren(box);
+  };
+  dash.draw('yr-21', draw('21')); dash.draw('yr-18', draw('18'));
+})();
 // ---------- branch growth over the year (per karat) ----------
 (function () {
   const sg = (v) => (v >= 0 ? '+' : '−');
